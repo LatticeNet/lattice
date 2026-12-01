@@ -1,6 +1,6 @@
 # Design 34: Slim Sovereign Microkernel, Universal Fact Graph, and Low-Intrusion Observability
 
-- **Status:** Draft (Wave 1 implemented on `feature/20261201_architecture-wave1`)
+- **Status:** Draft (Wave 1 and Wave 2 implemented on feature branches)
 - **Date:** 2026-12-01
 - **Scope:** `lattice`, `lattice-sdk`, `lattice-server`, `lattice-node-agent`, `lattice-dashboard`, `lattice-plugin-*`, `lattice-probe`
 - **Supersedes (storage and SDK placement only):** Design 33 storage placement (`state-hot.db` bucket) and `lattice-sdk/model/services.go` domain struct placement
@@ -88,7 +88,24 @@ Proxy lines are modeled as ordered `hop_of` edges (`client -> relay_nginx -> rel
 4. **`lattice-server` (`internal/graph`, `internal/server/server_graph.go`, `architecture_ratchet_test.go`):** WAL-mode SQLite `graph.db` store, strict fact-key and relation allowlists, hash-skip ingest, TTL-to-unknown enforcement, drift calculation, `cost_line` table, `/api/agent/facts` + `/api/graph/{entities,edges,facts,drift}`, node state projector, and `TestServerMonolithRatchet`.
 5. **`.claude/ops/switch.sh`:** parameterized host-architecture-aware switch script deriving expected arch from `docker info`, passing on arm64 (`lcp`) and amd64 while refusing mismatched images.
 
-## 7. Non-goals and traps explicitly refused
+## 7. Wave 2 deliverables (implemented on branch)
+
+1. **Low-intrusion host discovery collectors (`lattice-node-agent/internal/collect` + `cmd/lattice-agent/facts.go`):**
+   - `ServiceCollector`: correlates shared `ss -tunlpmH` listeners (reusing the per-cycle `CommandCache` with `SockMemCollector`) with safe `/proc/<pid>/{comm,exe}` identity only (never `cmdline`/`environ`) and passive nginx (`proxy_pass`/`grpc_pass`) plus realm (`listen`/`remote`) parsers to emit node-scoped `service` entities and `proxies_to` / `forwards_to` edges.
+   - `CertCollector`: runs local TLS handshakes against `-cert-targets` (`host:port@sni`) to record expiry, SANs, and SHA-256 fingerprints (`tls.cert`, `tls.not_after`, `tls.fingerprint`) without ever opening private key files.
+   - `DockerCollector`: read-only Unix-socket `GET /containers/json?all=1` (never `inspect`), forwarding only `org.latticenet.service.*` labels and treating absent `/var/run/docker.sock` as an empty clean batch.
+   - Wired opt-in `-report-facts` (`LATTICE_REPORT_FACTS=1`) posting to `/api/agent/facts` with hash-only TTL keepalives and `needs_full` recovery.
+2. **Hysteria2 port-hopping (`mport`) and VLESS XHTTP allowlisted framing (`extra`) (`lattice-server`):**
+   - `line_client_templates.go` admits validated `hysteria2` `mport` port-hopping specs and canonicalized `vless` XHTTP framing/padding/`xmux` `extra` JSON while failing closed on `downloadSettings`, invalid ranges, or arbitrary headers.
+   - `substore_bind.go` and `substore_bind_options.go` validate ports inside the template's `mport` range, require exact `ports` string equality, and admit framing-only `xhttp-opts` keys plus `reuse-settings` while keeping `download-settings` refused.
+3. **Plugin manifest single-source contract (`lattice-server`):**
+   - `plugin_contract.go`, `plugin_contract_test.go`, and `lattice-server -print-plugin-contract <id|all>` expose core's registered RPC methods as the single source of truth and diff against plugin `manifest.json` files. Verified zero drift on `vpn-core`, `netguard`, and `wireguard`; explicitly surfaces pre-signing drift on `sub-store`.
+4. **First extracted builtin domain module (`lattice-server/internal/domains/wireguard`):**
+   - Moved `latticenet.wireguard/networks` RPC orchestration into `internal/domains/wireguard` behind a narrow `Host` interface without importing `internal/server`, enforced by `TestDomainImportBoundary`.
+5. **Multi-hop per-segment probe attribution (`lattice-probe`):**
+   - Added opt-in `Request.Segments`, `Result.Segments` (`SegmentResult{Seq, Tag, Type, Address, Network, Status, ConnectMS, Error}`), and health capability `"segments"`. When an end-to-end chain fails, `engine` probes each hop prefix sequentially with bounded target checks so early-data proxies (such as Shadowsocks) accurately pinpoint the exact failing hop while leaving downstream hops `unknown`.
+
+## 8. Non-goals and traps explicitly refused
 
 - **No second write truth:** existing `state.json` collections are not migrated into `graph.db` in Waves 1-2.
 - **No per-kind SDK structs:** core never adds Go structs or switches per asset kind.
