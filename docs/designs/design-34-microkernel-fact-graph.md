@@ -1,6 +1,6 @@
 # Design 34: Slim Sovereign Microkernel, Universal Fact Graph, and Low-Intrusion Observability
 
-- **Status:** Draft (Wave 1 and Wave 2 implemented on feature branches)
+- **Status:** Draft (Waves 1, 2, and 3 implemented; Waves 1-2 merged to `integration`, Wave 3 on `feature/20261201_architecture-wave3`)
 - **Date:** 2026-12-01
 - **Scope:** `lattice`, `lattice-sdk`, `lattice-server`, `lattice-node-agent`, `lattice-dashboard`, `lattice-plugin-*`, `lattice-probe`
 - **Supersedes (storage and SDK placement only):** Design 33 storage placement (`state-hot.db` bucket) and `lattice-sdk/model/services.go` domain struct placement
@@ -105,7 +105,19 @@ Proxy lines are modeled as ordered `hop_of` edges (`client -> relay_nginx -> rel
 5. **Multi-hop per-segment probe attribution (`lattice-probe`):**
    - Added opt-in `Request.Segments`, `Result.Segments` (`SegmentResult{Seq, Tag, Type, Address, Network, Status, ConnectMS, Error}`), and health capability `"segments"`. When an end-to-end chain fails, `engine` probes each hop prefix sequentially with bounded target checks so early-data proxies (such as Shadowsocks) accurately pinpoint the exact failing hop while leaving downstream hops `unknown`.
 
-## 8. Non-goals and traps explicitly refused
+## 8. Wave 3 deliverables (implemented on `feature/20261201_architecture-wave3`)
+
+1. **Remaining core-backed shell plugin orchestration extracted (`lattice-server/internal/domains/{netguard,vpncore}`):**
+   - Extracted `latticenet.netguard/firewall` RPC dispatch, overview composition, and review/reality query translation into `internal/domains/netguard` behind a narrow `Host` interface.
+   - Extracted `latticenet.vpn-core`'s 9-service canonical catalog and registration into `internal/domains/vpncore`, completing all three core-backed shell plugin domain modules (`wireguard`, `netguard`, `vpncore`) under `TestDomainImportBoundary`.
+2. **Graph cost and summary read endpoints (`lattice-server/internal/graph`):**
+   - Added `QueryCostLines`, `Summary` (entity counts by kind, edge count, fresh vs unknown facts, drift count, and multi-currency cost totals without implicit FX), `GET /api/graph/costs`, and `GET /api/graph/summary`.
+3. **Console Asset Graph view (`lattice-dashboard`):**
+   - Added `api.graph` client namespace and types (`src/lib/api/{index,types}.ts`), pure view model (`src/views/fleet/graphModel.ts` + unit tests in `test:navigation`), and `src/views/fleet/GraphView.vue` wired at `/graph` under Fleet navigation with EN and ZH-CN locales (`entities`, `edges`, `drift`, and multi-currency `costs` tabs).
+4. **Declarative Sub-Store profile spec and golden lock (`setup-vpn/substore-configs`):**
+   - Added `profiles.spec.json` capturing all 15 active client profiles across 5 platforms and 5 audiences, `verify-profile-spec.mjs` enforcing 1:1 parity against disk scripts, `sync-to-substore.py`, and audience isolation invariants, plus `profiles.goldens.json` locking baseline fingerprints prior to progressive Go compilation.
+
+## 9. Non-goals and traps explicitly refused
 
 - **No second write truth:** existing `state.json` collections are not migrated into `graph.db` in Waves 1-2.
 - **No per-kind SDK structs:** core never adds Go structs or switches per asset kind.
