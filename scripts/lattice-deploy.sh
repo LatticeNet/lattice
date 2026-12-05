@@ -132,8 +132,15 @@ case "$cmd" in
     umask 077
     curl -fsS -X POST "$url/api/system/backup" \
       -H "Authorization: Bearer $(tr -d '[:space:]' < "$tok_file")" \
+      -H "Content-Type: application/json" \
+      -d '{}' \
       -o "$dest.tmp"
     tar -tzf "$dest.tmp" | grep -q '^MANIFEST.json$'
+    if tar -tzf "$dest.tmp" | grep -q '^master.key$'; then
+      rm -f "$dest.tmp"
+      echo "lattice-deploy: security violation: HTTP backup must never contain master.key" >&2
+      exit 1
+    fi
     mv "$dest.tmp" "$dest"
     echo "lattice-deploy: wrote verified online backup $dest"
     ;;
