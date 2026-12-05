@@ -45,9 +45,16 @@ case "$cmd" in
     cp -a "$compose_dir/data" "$stage_dir/data"
     cp -a "$compose_dir/plugins" "$stage_dir/plugins"
 
+    env_arg=""
+    if [ -f "$compose_dir/.env" ]; then
+      env_arg="--env-file $compose_dir/.env"
+    fi
+    # shellcheck disable=SC2086
     cid="$(docker run -d --rm --network none \
+      $env_arg \
       -v "$stage_dir/data:/var/lib/lattice" \
       -v "$stage_dir/plugins:/plugins:ro" \
+      -e LATTICE_LISTEN=127.0.0.1:8088 \
       -e LATTICE_DATA=/var/lib/lattice/state.json \
       -e LATTICE_RUNTIME_BOLT_HOT_STORE=/var/lib/lattice/state-hot.db \
       -e LATTICE_PLUGIN_DIR=/plugins \
