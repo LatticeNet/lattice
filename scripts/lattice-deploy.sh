@@ -66,7 +66,7 @@ case "$cmd" in
 
     ok=0
     i=0
-    while [ "$i" -lt 30 ]; do
+    while [ "$i" -lt 360 ]; do
       if docker exec "$cid" wget -qO- http://127.0.0.1:8088/readyz 2>/dev/null | grep -q '"status":"ok"'; then
         ok=1
         break
@@ -96,8 +96,8 @@ case "$cmd" in
 
     (cd "$compose_dir" && docker compose up -d lattice-server)
     i=0
-    while [ "$i" -lt 30 ]; do
-      if curl -fsS http://127.0.0.1:8088/readyz | grep -q '"status":"ok"'; then
+    while [ "$i" -lt 360 ]; do
+      if curl -fsS http://127.0.0.1:8088/readyz 2>/dev/null | grep -q '"status":"ok"'; then
         echo "lattice-deploy: cutover complete -> $(curl -fsS http://127.0.0.1:8088/api/version)"
         exit 0
       fi
