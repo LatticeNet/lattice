@@ -38,11 +38,12 @@ case "$cmd" in
     [ $# -eq 2 ] || usage
     compose_dir="$1"
     image="$2"
-    stage_dir="$(mktemp -d /tmp/lattice-precheck.XXXXXX)"
+    stage_dir="$(mktemp -d /var/tmp/lattice-precheck.XXXXXX)"
     cleanup() { rm -rf "$stage_dir"; }
     trap cleanup EXIT INT TERM HUP
 
-    cp -a "$compose_dir/data" "$stage_dir/data"
+    mkdir -p "$stage_dir/data"
+    tar -C "$compose_dir/data" --exclude='plugin-bundles' --exclude='plugin-runtime' -cf - . | tar -C "$stage_dir/data" -xf -
     cp -a "$compose_dir/plugins" "$stage_dir/plugins"
 
     env_arg=""
