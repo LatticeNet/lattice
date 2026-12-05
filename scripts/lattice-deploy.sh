@@ -174,7 +174,7 @@ case "$cmd" in
     tar -xzf "$tarball" -C "$rel_dir"
     test -f "$rel_dir/index.html"
     printf '{"release_id":"%s","swapped_at":"%s"}\n' "$rel" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$rel_dir/release.json"
-    ln -sfn "$rel_dir" "$parent/current.tmp"
+    ln -sfn "releases/$rel" "$parent/current.tmp"
     mv -Tf "$parent/current.tmp" "$parent/current"
     echo "lattice-deploy: console atomically swapped to $rel"
     ;;
