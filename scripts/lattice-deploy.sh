@@ -2,13 +2,18 @@
 # lattice-deploy — Sovereign Lattice v3 control-plane cutover & hot-swap CLI.
 #
 # Subcommands:
-#   precheck <compose-dir> <candidate-image>
-#       Copies data/ + plugins/ into an isolated staging directory and runs the
-#       candidate server image with `--network none` until `/readyz` returns 200.
-#   server-upgrade <compose-dir> <image-tag>
-#       Takes a hot online snapshot (or pre-cutover copy), runs `--network none`
-#       precheck, swaps `docker-compose.yml` image tag (preserving .bak.<stamp>),
-#       recreates `lattice-server`, and verifies `/readyz` + `/api/version`.
+#   precheck <compose-dir> <candidate-image> [online-backup-tar.gz]
+#       Stages crash-consistent data/ + plugins/ into an isolated directory and
+#       runs the candidate server image with `--network none` until `/readyz`
+#       returns 200. Refuses raw filesystem copy while `lattice-server` is
+#       running unless an online backup bundle (`Tx.WriteTo`) is supplied,
+#       preventing torn `bbolt` `NoFreelistSync` pages.
+#   server-upgrade <compose-dir> <image-tag> [online-backup-tar.gz]
+#       Pulls candidate image, stops `lattice-server` cleanly when no online
+#       backup bundle is given, runs `--network none` precheck, swaps
+#       `docker-compose.yml` image tag (preserving .bak.<stamp>), recreates
+#       `lattice-server`, and verifies `/readyz` + `/api/version` (auto-rolling
+#       back if either precheck or cutover fails).
 #   console-swap <web-root-parent> <dist-tarball> <release-id>
 #       Extracts a verified dashboard dist archive into `releases/<release-id>`,
 #       writes `release.json`, and atomically flips the `current` symlink with
@@ -21,12 +26,16 @@ set -eu
 usage() {
   cat >&2 <<'EOF'
 Usage:
-  lattice-deploy precheck <compose-dir> <candidate-image>
-  lattice-deploy server-upgrade <compose-dir> <candidate-image>
+  lattice-deploy precheck <compose-dir> <candidate-image> [online-backup-tar.gz]
+  lattice-deploy server-upgrade <compose-dir> <candidate-image> [online-backup-tar.gz]
   lattice-deploy console-swap <web-root-parent> <dist-tarball> <release-id>
   lattice-deploy online-backup <server-url> <token-file> <out-dir>
 EOF
   exit 2
+}
+
+is_server_running() {
+  (cd "$1" && docker compose ps -q lattice-server 2>/dev/null | grep -q .)
 }
 
 [ $# -ge 1 ] || usage
@@ -35,15 +44,35 @@ shift
 
 case "$cmd" in
   precheck)
-    [ $# -eq 2 ] || usage
+    [ $# -eq 2 ] || [ $# -eq 3 ] || usage
     compose_dir="$1"
     image="$2"
+    bundle="${3:-}"
+
+    if [ -z "$bundle" ] && is_server_running "$compose_dir"; then
+      echo "lattice-deploy: refusing raw data/ copy while lattice-server is running (live bbolt NoFreelistSync risk); stop lattice-server first or pass an online-backup tar.gz" >&2
+      exit 1
+    fi
+
     stage_dir="$(mktemp -d /var/tmp/lattice-precheck.XXXXXX)"
     cleanup() { rm -rf "$stage_dir"; }
     trap cleanup EXIT INT TERM HUP
 
     mkdir -p "$stage_dir/data"
-    tar -C "$compose_dir/data" --exclude='plugin-bundles' --exclude='plugin-runtime' -cf - . | tar -C "$stage_dir/data" -xf -
+    chmod 0700 "$stage_dir/data"
+    if [ -n "$bundle" ]; then
+      tar -tzf "$bundle" | grep -q '^MANIFEST.json$'
+      tar -xzf "$bundle" -C "$stage_dir/data"
+      if [ -f "$compose_dir/data/master.key" ] && [ ! -f "$stage_dir/data/master.key" ]; then
+        cp -p "$compose_dir/data/master.key" "$stage_dir/data/master.key"
+        chmod 0600 "$stage_dir/data/master.key"
+      fi
+      if [ -f "$compose_dir/data/state.json.audit-wal" ] && [ ! -f "$stage_dir/data/state.json.audit-wal" ]; then
+        cp -p "$compose_dir/data/state.json.audit-wal" "$stage_dir/data/state.json.audit-wal"
+      fi
+    else
+      tar -C "$compose_dir/data" --exclude='plugin-bundles' --exclude='plugin-runtime' -cf - . | tar -C "$stage_dir/data" -xf -
+    fi
     cp -a "$compose_dir/plugins" "$stage_dir/plugins"
 
     env_arg=""
@@ -83,12 +112,34 @@ case "$cmd" in
     ;;
 
   server-upgrade)
-    [ $# -eq 2 ] || usage
+    [ $# -eq 2 ] || [ $# -eq 3 ] || usage
     compose_dir="$1"
     image="$2"
+    bundle="${3:-}"
     stamp="$(date -u +%Y%m%dT%H%M%SZ)"
     docker pull "$image"
-    "$0" precheck "$compose_dir" "$image"
+
+    stopped_for_precheck=0
+    if [ -z "$bundle" ] && is_server_running "$compose_dir"; then
+      echo "lattice-deploy: stopping lattice-server cleanly before offline precheck..."
+      (cd "$compose_dir" && docker compose stop lattice-server)
+      stopped_for_precheck=1
+    fi
+
+    if [ -n "$bundle" ]; then
+      precheck_ok=0
+      "$0" precheck "$compose_dir" "$image" "$bundle" && precheck_ok=1 || true
+    else
+      precheck_ok=0
+      "$0" precheck "$compose_dir" "$image" && precheck_ok=1 || true
+    fi
+    if [ "$precheck_ok" -ne 1 ]; then
+      if [ "$stopped_for_precheck" -eq 1 ]; then
+        echo "lattice-deploy: precheck failed; restarting previous lattice-server" >&2
+        (cd "$compose_dir" && docker compose up -d lattice-server)
+      fi
+      exit 1
+    fi
 
     cp -a "$compose_dir/docker-compose.yml" "$compose_dir/docker-compose.yml.bak.$stamp"
     sed -i.tmp "s|image: ghcr.io/latticenet/lattice-server:.*|image: $image|" "$compose_dir/docker-compose.yml"
