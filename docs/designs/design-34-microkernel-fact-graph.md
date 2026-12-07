@@ -1,6 +1,6 @@
 # Design 34: Slim Sovereign Microkernel, Universal Fact Graph, and Low-Intrusion Observability
 
-- **Status:** Draft (Waves 1, 2, and 3 implemented; Waves 1-2 merged to `integration`, Wave 3 on `feature/20261201_architecture-wave3`)
+- **Status:** Draft (Waves 1, 2, and 3 implemented; Waves 1-2 merged to `integration`, Wave 3 on `feature/20261201_architecture-wave3`; Wave 4 planned)
 - **Date:** 2026-12-01
 - **Scope:** `lattice`, `lattice-sdk`, `lattice-server`, `lattice-node-agent`, `lattice-dashboard`, `lattice-plugin-*`, `lattice-probe`
 - **Supersedes (storage and SDK placement only):** Design 33 storage placement (`state-hot.db` bucket) and `lattice-sdk/model/services.go` domain struct placement
@@ -117,7 +117,64 @@ Proxy lines are modeled as ordered `hop_of` edges (`client -> relay_nginx -> rel
 4. **Declarative Sub-Store profile spec and golden lock (`setup-vpn/substore-configs`):**
    - Added `profiles.spec.json` capturing all 15 active client profiles across 5 platforms and 5 audiences, `verify-profile-spec.mjs` enforcing 1:1 parity against disk scripts, `sync-to-substore.py`, and audience isolation invariants, plus `profiles.goldens.json` locking baseline fingerprints prior to progressive Go compilation.
 
-## 9. Non-goals and traps explicitly refused
+## 9. Wave 4 plan: local certificate patrol and L4-fronted lines (planned 2026-12-07, not implemented)
+
+Both items come from the 2026-12-07 review of the three self-steal entries (`dmit-eb-wee`, `node_4ol55vwphys3rgdt`, `legend-sg`). Both extend what exists; neither adds a store or an SDK struct per kind.
+
+### 9.1 Local Let's Encrypt certificate patrol
+
+**What exists.** `CertCollector` handshakes each `LATTICE_CERT_TARGETS` entry every 6 hours and writes `tls.cert`, `tls.not_after` and `tls.fingerprint`. Nine certificates are in the graph, including `notes`, `archive` and `atlas.lichenfolio.com`.
+
+**What is missing.**
+
+1. Targets are listed by hand, so a new site is not watched. `tidemark.lichenfolio.com` has been served on `legend-sg` since 2026-12-02 and is in no target list.
+2. Nothing reads `tls.not_after`. For certificates, `/api/expiring` lists TLS monitors only, and a message is sent only when such a monitor fails its fixed day threshold. A graph certificate can expire without either.
+3. Expiry alone finds a broken renewal late. On `legend-sg` the ACME API timed out and `atlas` used the `standalone` authenticator while nginx held port 80 (both fixed on 2026-12-07). The certificate still had 77 days left; the first visible sign would have come after the renewal date of 2027-01-23.
+
+**Plan.**
+
+1. *Find targets from nginx.* `ServiceCollector` already parses `listen` and `server_name`. For each server block whose `listen` has `ssl`, emit `address@server_name`, with a wildcard or empty listen address mapped to `127.0.0.1`. Skip `_`, regex and wildcard names. `LATTICE_CERT_TARGETS` stays for endpoints nginx does not own and wins on a duplicate. Reading the certificate from the listener rather than from `/etc/letsencrypt` keeps the no-key-files rule and reports what clients get, including a renewed file that nginx has not reloaded.
+2. *Add renewal facts.* A `certrenew` collector reads, per lineage, `authenticator` from `/etc/letsencrypt/renewal/*.conf`, `notAfter` and the fingerprint from `live/<name>/cert.pem` (public), and `Result` and the last trigger of `certbot.service` and `certbot.timer` from `systemctl show`. It never opens `privkey.pem` or `accounts/`. New allowlisted keys: `tls.renewal` and `tls.disk_fingerprint`. It must run no `certbot` command: even `--dry-run` writes challenge files and spends staging rate limit.
+3. *Judge by share of lifetime, not by days.* Let's Encrypt moves its default profile to 64-day certificates on 2027-02-10 and 45-day ones on 2028-02-16 ([announcement](https://letsencrypt.org/2025/12/02/from-90-to-45)), so a fixed threshold that suits 90 days is wrong within a renewal or two. Clients renew with about a third of the lifetime left, and certbot 2.1.0, which the three entries run, at 30 days.
+
+   | State | Condition | 90 d | 64 d | 45 d |
+   |---|---|---|---|---|
+   | `renewal_overdue` (warning) | under 25% of lifetime left | 22 d | 16 d | 11 d |
+   | `expiring` (critical) | under 10% of lifetime left | 9 d | 6 d | 4 d |
+   | `renewal_failing` (warning) | last `certbot.service` result is not `success` | any | any | any |
+   | `not_reloaded` (warning) | disk fingerprint differs from the served one for over 24 h | any | any | any |
+
+   `renewal_failing` catches only a run that tried to renew and failed. Certbot contacts the CA only when a certificate is due, so with certbot 2.1.0 a blocked ACME API stays invisible until then. A cheap reachability check of the ACME directory URL from the node (a normal HTTP monitor, through the same proxy `certbot.service` uses) covers that gap.
+4. *Surface it.* `/api/expiring` adds graph certificates under the existing `tls_certificate` kind and drops one whose fingerprint a TLS monitor already reports, so nothing shows twice. `/api/expiring` sends nothing itself, so each state change goes out through the notify channels once, keyed by fingerprint and state, the way `LastRemindedKey` does for machine renewals. A fact past its TTL shows as `unknown`, never as healthy.
+
+**Acceptance.** `tidemark` appears with no change to its node's environment. A test certificate at 20% of its lifetime raises one warning and, at 9%, one critical. Stopping the agent turns its certificates `unknown` within 12 hours.
+
+### 9.2 External port of a line behind an L4 front
+
+**Case.** nginx `stream` with `ssl_preread` owns `:443` and forwards by SNI to sing-box on `127.0.0.1:10443` with `proxy_protocol`. No node runs this, and the 2026-12-07 architecture note recommends against it as a permanent layout. The goal is that Lattice describes it correctly if a node does.
+
+**What exists.** A node can already declare `public_port` per inbound tag in `/etc/sing-box/lattice-endpoints.json`. It reaches `Line.PublicPort`, which client templates, the catalogue and jump-edge matching use. `NodeReachability.PortForwardings[].external_port` states the same thing from the control plane for provider NAT. A third field is not needed.
+
+**What breaks today.**
+
+1. `latency_probes.go` skips a line whose `ListenHost` is loopback before it looks at `PublicPort`, so a fronted line is never probed.
+2. `PortForwardingRule` cannot say who forwards. `RenderAtomicNATTable` turns every rule whose ports differ into `dport 443 redirect to :10443`. For an nginx front that rule would bypass nginx and hand sing-box connections without the PROXY header it requires. No caller feeds reachability rules into it yet, which is the time to fix it.
+3. `lineHash` includes the listen host and port. Moving an inbound from `:443` to `127.0.0.1:10443` gives it a new hash unless the sidecar carries its `line_uuid`, and bindings and usage history follow the hash.
+4. `ParseNginxProxyEdges` accepts only `http(s)://` and `grpc(s)://` targets, so a `stream` `proxy_pass` yields no edge.
+
+**Plan.**
+
+1. Add `via` to `PortForwardingRule`: `provider_nat` (the meaning of an empty value), `host_nat` or `l4_proxy`. Only `host_nat` may be rendered to nftables. This is additive in the SDK and needs no data migration.
+2. Resolve `Line.PublicPort` in one function: the node's endpoints file, then a reachability rule matching internal port and protocol, then the listen port. Templates, probes, the catalogue and jump edges read that result; `lines.go` stops repeating the lookup.
+3. Probe a loopback line when it has a public port, at the public port only. A direct probe of the internal port would fail on the missing PROXY header and report a healthy line as down.
+4. Parse `stream` server blocks (`listen`, `ssl_preread`, `map $ssl_preread_server_name`, `proxy_pass host:port`, `proxy_protocol`) into `forwards_to` edges with the SNI as a label. This is evidence only: an observed front without a declaration is reported as drift and never changes `PublicPort` by itself.
+5. Refuse to adopt a listen-address move on a line without a `line_uuid`, and name the sidecar sync that fixes it.
+
+**Acceptance.** On a test node with nginx stream in front of a loopback REALITY inbound: the line shows public port 443 and listen port 10443, the latency probe dials 443, a rendered NAT table has no redirect for it, and its hash, bindings and usage history are those it had on `:443`.
+
+**Order.** 9.1 first, since the first renewals on the three entries fall due on 2027-01-23. Within 9.2, step 1 comes before any work that renders reachability rules to nftables; the rest can wait until a node uses an L4 front.
+
+## 10. Non-goals and traps explicitly refused
 
 - **No second write truth:** existing `state.json` collections are not migrated into `graph.db` in Waves 1-2.
 - **No per-kind SDK structs:** core never adds Go structs or switches per asset kind.
