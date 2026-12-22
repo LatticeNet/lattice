@@ -172,7 +172,7 @@ Both items come from the 2026-12-07 review of the three self-steal entries (`dmi
 
 **Acceptance.** On a test node with nginx stream in front of a loopback REALITY inbound: the line shows public port 443 and listen port 10443, the latency probe dials 443, a rendered NAT table has no redirect for it, and its hash, bindings and usage history are those it had on `:443`.
 
-**Order.** 9.1 first, since the first renewals on the three entries fall due on 2027-01-23. Within 9.2, step 1 comes before any work that renders reachability rules to nftables; the rest can wait until a node uses an L4 front.
+**Order.** 9.1 moved into [design 35](design-35-service-ledger.md) slice S2 on 2026-12-22, which also asks who uses a certificate before it alerts. It still comes first, since the first renewals on the three entries fall due on 2027-01-23. Within 9.2, step 1 comes before any work that renders reachability rules to nftables; the rest can wait until a node uses an L4 front.
 
 ## 10. Non-goals and traps explicitly refused
 
