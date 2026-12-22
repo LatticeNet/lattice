@@ -1,6 +1,6 @@
 # Design 33: non-intrusive service and workload auto-discovery
 
-Status: proposed 2026-11-24. No code written yet.
+Status: superseded. Design 34 replaced its storage and wire format and built a first collector; [design 35](design-35-service-ledger.md) replaces the discovery plan.
 Date: 2026-11-24.
 Reference: `lattice-sdk/model/model.go` (`HostFacts`, `Node`), `lattice-node-agent/internal/hostfacts`, `lattice-node-agent/internal/singboxlive` (design 19), `lattice-node-agent/internal/guardreality`, `lattice-server/internal/server/node_status.go`, `design-22-layered-surfaces-and-expiry.md`, `design-32-network-and-monitoring-console.md`.
 
