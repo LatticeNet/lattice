@@ -1,6 +1,6 @@
 # Design 35: the service ledger
 
-Status: proposed 2026-12-22, revised the same day after review. Nothing in this document is built.
+Status: approved 2026-12-22. S1 is built and live on every Linux node since the same day (server `v0.3.1-alpha.9`, agent `v0.3.13-alpha.2`). S2 to S8 are not built.
 Builds on design 34 (fact graph, collectors, microkernel). Replaces design 33 as the plan for service discovery, and takes over design 34 section 9.1 (certificate patrol) as part of slice S2.
 Code references are to `lattice-server` `28d782d`, `lattice-node-agent` `1882a9f` and `lattice-dashboard` `fda310c`.
 
@@ -287,14 +287,15 @@ Each slice ships on its own and is useful if the next one never happens. S1 to S
 
 Order: S1, S2, S3, S4, then S5 and the read half of S8, then S6, then S7. M can go at any time.
 
+**S1 result.** Compared with `systemctl`, the user cgroups and `docker ps` on 43 nodes, all 883 units, user units and containers are in the list, no id covers two of them, and every node lists its own agent. Peak memory of the agent on the 174 MB node is 19 MB. Three things differ from the plan. A batch holds at most 500 services, running and failed ones first, and its source then reads `partial`. Restart counts carry two digits, so that a crash loop does not rewrite the node's rows on every scan. A user unit that failed is not listed, because only user units with a process are seen. A stopped Docker turning its containers `unknown` is covered by tests and was not tried on a live node.
+
 **S1 cutover.** The graph has no reaper: a source's rows leave only when that source sends a full batch. The server registers the new keys first and then retires the `services` and `docker` sources of a node when its first `units` batch arrives. An agent upgraded before the server would have its batches rejected whole. A node id that breaks the id grammar has to be renamed first, because all of its facts are refused today.
 
 ## 12. Not verified
 
-- Memory cost of a Go implementation on the 174 MB node. The timings are from Python.
 - Trial deploys on a real node, on systemd 247 and with SELinux enforcing.
 - Whether enabling I/O accounting for a slice is worth its cost.
-- Reading Cloudflare zones needs a new read-only token, which the operator creates.
+- The read-only Cloudflare token exists and was checked against zones, records, certificates, rules, tunnels and subscriptions. The import itself is not written.
 - One Mac in the fleet refuses tasks and was not surveyed. launchd is out of scope for S1.
 - The page sketches have not been rendered. S4 goes through the design gates before any code.
 
