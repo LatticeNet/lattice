@@ -1,6 +1,6 @@
 # Design 35: the service ledger
 
-Status: approved 2026-12-22. S1 is built and live on every Linux node since the same day (server `v0.3.1-alpha.9`, agent `v0.3.13-alpha.2`). S2 to S8 are not built.
+Status: approved 2026-12-22. S1 is built and live on every Linux node since the same day (first server `v0.3.1-alpha.9`, first agent `v0.3.13-alpha.2`). S2 to S8 are not built.
 Builds on design 34 (fact graph, collectors, microkernel). Replaces design 33 as the plan for service discovery, and takes over design 34 section 9.1 (certificate patrol) as part of slice S2.
 Code references are to `lattice-server` `28d782d`, `lattice-node-agent` `1882a9f` and `lattice-dashboard` `fda310c`.
 
