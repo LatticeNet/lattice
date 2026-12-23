@@ -1,6 +1,6 @@
 # Design 35: the service ledger
 
-Status: approved 2026-12-22. S1 is built and live on every Linux node since the same day (first server `v0.3.1-alpha.9`, first agent `v0.3.13-alpha.2`). S2 to S8 are not built.
+Status: approved 2026-12-22. S1 is built and live on every Linux node since the same day (first server `v0.3.1-alpha.9`, first agent `v0.3.13-alpha.2`). S2 is live since 2026-12-23 (first server `v0.3.1-alpha.12`, first agent `v0.3.13-alpha.4`). S3 to S8 are not built.
 Builds on design 34 (fact graph, collectors, microkernel). Replaces design 33 as the plan for service discovery, and takes over design 34 section 9.1 (certificate patrol) as part of slice S2.
 Code references are to `lattice-server` `28d782d`, `lattice-node-agent` `1882a9f` and `lattice-dashboard` `fda310c`.
 
@@ -160,15 +160,17 @@ The evaluator keys an incident by kind and node and drops a second one on the sa
 | `service.failed` | unit failed, and enabled or declared | S2 |
 | `service.crash_loop` | restarts rising across two scans, executable missing, or a container `restarting` on two scans | S2 |
 | `control.lost` | a protection Lattice applied and confirmed is absent from a fresh report | S2 |
-| `cert.renewal_failing` | last renewal failed, and something serves the certificate | S2 |
+| `cert.renewal_failing` | a renewal is due and did not happen; critical only when a service was seen using the certificate | S2 |
 | `ledger.drift` | declared and observed differ on two scans | S3 |
 | `exposure.unexpected` | a service listens publicly on a port its catalogue entry and its security group do not expect | S3 |
 
-Loose processes (listening publicly, or over 100 MB for a day), unused certificates and exited containers are ledger rows with a clean-up action. They never send a message.
+Loose processes (listening publicly, or over 100 MB for a day), expired certificates without a seen use and exited containers are ledger rows with a clean-up action. They never send a message.
 
 **A protection is checked on every report, not only after a boot.** In the case that prompted this rule, the gate loaded correctly at boot. Days later someone restarted the distribution's `nftables` service, whose configuration starts with `flush ruleset`, and that removed every table on the machine including Lattice's. The unit that installed the gate still read `active (exited)`. The evidence for this kind already exists on the server: the confirmed stage and the table list in the firewall report (`server_sshguard_status.go:161`, `:329`). The plan that installs such a table must also stop the next flush from removing it.
 
-**Every incident says who depends on the thing before it is ranked.** The survey found a certificate close to expiry whose renewal had failed for weeks. It looked like the most urgent item in the fleet. The configurations that used it had been moved aside two months earlier, and no running service names it. The right action was deletion. So a consumer is `named`, `none` or `unknown`. Only `none`, which requires a successful look at every local service, turns an incident into a clean-up row.
+**Every incident says who depends on the thing before it is ranked.** The survey found a certificate close to expiry whose renewal had failed for weeks. It looked like the most urgent item in the fleet. The configurations that used it had been moved aside two months earlier, and no running service names it. The right action was deletion. So what depends on a thing is `named`, `none` or `unknown`.
+
+**A use can be seen, its absence cannot (changed while building S2).** The first plan had the agent prove that no local service uses a certificate. Two reviews kept finding uses it could not see, and on real nodes the proof never succeeded. The agent now reports only the uses that a TLS handshake showed. A certificate without a seen use gets at most one warning, never a critical message, and appears as a possible leftover a week after it expired. No text says that it is unused or can be deleted.
 
 Observe-only nodes raise incidents like any other node, and never offer a fix button.
 
@@ -276,7 +278,7 @@ Each slice ships on its own and is useful if the next one never happens. S1 to S
 | Slice | Delivers | Done when a script shows | Stop if |
 |---|---|---|---|
 | **S1 Roster** | `units` and `containers` collectors, new ids, coverage and age per source, `GET /api/services` with per-node scopes, observed services on the node page, first catalogue, the old discover tab moved onto the new ids | against a fresh survey: every running or failed local unit, user unit and container is present; no id covers two units; each node lists its own agent; loose processes are counted; killing Docker mid-scan turns containers `unknown` and leaves units alone | a planted secret marker leaves a node, or peak memory grows over 5 MB on the smallest node |
-| **S2 Attention** | incident subjects, the S2 kinds, certificate lineages, consumers, retired services resolved | known faults each appear once and separately per unit; a second run sends nothing; an unused certificate sends nothing; flushing the firewall on a test node reports `control.lost` | a false healthy, or a repeat without a change |
+| **S2 Attention** | incident subjects, the S2 kinds, certificate lineages, consumers, retired services resolved | known faults each appear once and separately per unit; a second run sends nothing; an expired certificate that nothing renews or was seen using sends nothing; flushing the firewall on a test node reports `control.lost` | a false healthy, or a repeat without a change |
 | **S3 Balance** | snapshots, migration of `WorkloadUnit`, mismatch-only drift, `exposure.unexpected`, fail-closed projection | a wrong declared port shows as drift and clears when signed again; an offline node adds no drift; rebuilding the graph gives the same answers | it needs a second store of intent |
 | **S4 One object** | read-only Cloudflare import, cross-node edges, Services list and page, ledger card, palette search | one call returns listener, hostname, certificate, rule, machine and cost; an unparsed hop shows as unknown; layout audit clean at 1440, 768 and 375 | the page needs a second request |
 | **S5 Usage** | samples in the metrics store, placement list, offline buffer with capture times | reported memory is within 10% of `anon` plus swap; a fault during a control-plane outage arrives with its own time; every excluded node has a reason | control-plane memory grows by more than 10% |
