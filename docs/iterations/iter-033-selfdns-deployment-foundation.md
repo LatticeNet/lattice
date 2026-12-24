@@ -61,9 +61,9 @@ DNS topology manageable before any privileged CoreDNS/nft apply path exists.
 ## Verification
 
 - `GOCACHE=/private/tmp/lattice-gocache go test ./...`
-- `GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/store`
-- `GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/server -run 'TestDNSDeployment'`
-- `GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go build ./cmd/lattice-server`
+- `GOWORK=/path/to/lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/store`
+- `GOWORK=/path/to/lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/server -run 'TestDNSDeployment'`
+- `GOWORK=/path/to/lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go build ./cmd/lattice-server`
 - `node --check assets/app.js`
 - `node --check assets/dns.js`
 - `node --test assets/*.test.mjs`

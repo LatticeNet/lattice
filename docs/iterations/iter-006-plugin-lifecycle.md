@@ -76,8 +76,8 @@ Targeted tests added:
 Commands run during the slice:
 
 ```sh
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./internal/store -run 'TestPluginLifecycle|TestPluginInstallations' -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./internal/server -run 'TestPluginLoaderWiredIntoServer|TestPluginLifecycleAPIListsAndTransitionsWithoutExecution' -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./internal/store -run 'TestPluginLifecycle|TestPluginInstallations' -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./internal/server -run 'TestPluginLoaderWiredIntoServer|TestPluginLifecycleAPIListsAndTransitionsWithoutExecution' -count=1
 ```
 
 Both targeted test commands passed.
@@ -85,10 +85,10 @@ Both targeted test commands passed.
 Final verification:
 
 ```sh
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./... -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go vet ./...
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test -race ./... -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go vet ./...
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test -race ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./... -count=1
 ```
 
 The first three commands ran in `lattice-server`; the last command ran in

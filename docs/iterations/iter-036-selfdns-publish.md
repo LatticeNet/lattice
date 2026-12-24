@@ -60,7 +60,7 @@ the bound node's public IP changes.
 
 ## Verification
 
-- `GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/server -run 'TestDNS'`
+- `GOWORK=/path/to/lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/server -run 'TestDNS'`
 - `node --check assets/app.js`
 - `node --check assets/dns.js`
 - `node --test assets/dns.test.mjs`

@@ -104,7 +104,7 @@ rules first, then leaves the direct core-specific collectors for later.
 Run from the workspace with `GOWORK` pointing at `lattice/go.work`.
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go test -count=1 ./...
 ```
@@ -115,7 +115,7 @@ tests were also made robust in restricted sandboxes by using explicit
 panicking through `httptest.NewServer`.
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go test -race -count=1 ./internal/server \
   -run 'TestProxyUsage|TestAgentPostEndpointsRejectBodyTokenWithoutBearer'
@@ -125,7 +125,7 @@ Result: pass. This specifically covers the new usage apply path and the
 agent-token rejection regression guard under the race detector.
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go test -count=1 ./...
 ```
@@ -143,12 +143,12 @@ node --check assets/proxy.js
 Result in `lattice-dashboard`: 74 tests pass; syntax checks pass.
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 GOPROXY=off \
 go build -o /private/tmp/lattice-server-iter046 ./cmd/lattice-server
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 GOPROXY=off \
 go build -o /private/tmp/lattice-agent-iter046 ./cmd/lattice-agent

@@ -60,7 +60,7 @@ Four models designed this independently from the same evidence: one on the domai
 
 ### Where they disagreed
 
-**Idle capacity (D6).** Two wanted a small batch runner, one a template that starts a worker, one only an offer to a runtime that already exists. The last is chosen. A second job queue would duplicate the scheduling, leases and retries that a runtime such as CurvTrail already has. A separate slice for guests was cut in review: a guest worker is an ordinary S6 deployment with limits.
+**Idle capacity (D6).** Two wanted a small batch runner, one a template that starts a worker, one only an offer to a runtime that already exists. The last is chosen. A second job queue would duplicate the scheduling, leases and retries that a runtime such as Courier already has. A separate slice for guests was cut in review: a guest worker is an ordinary S6 deployment with limits.
 
 **What an agent may do alone (D9).** One proposal gives an agent a standing grant to restart or trial-deploy a named service, since a failed trial reverts by itself. Deferred until S6 has a record of trials that reverted correctly.
 

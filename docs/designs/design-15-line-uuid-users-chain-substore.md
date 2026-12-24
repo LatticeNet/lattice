@@ -55,7 +55,7 @@ with valid/invalid fixtures beside it. Shape:
   "updated_at": "RFC3339", "writer": "lattice-server|sb",
   "inbounds": [
     {"tag": "vless-31001", "line_uuid": "<uuid4>", "line_hash_id": "line_...",
-     "chain": {"downstream_line_uuid": "<uuid4|null>", "downstream_node": "qqpw"}}
+     "chain": {"downstream_line_uuid": "<uuid4|null>", "downstream_node": "queue"}}
   ],
   "reserved": {"in_config_key": "_lattice",
     "fields": {"line_uuid": "string", "node_uuid": "string", "line_hash_id": "string"}}

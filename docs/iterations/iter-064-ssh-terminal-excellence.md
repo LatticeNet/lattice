@@ -167,7 +167,7 @@ This collapses the scattered `isStream` branching into one clean stream path and
 > **[Critic fix — constraints/low "300s proxy/CF idle on detached sessions"]** The **agent-leg ping ticker runs for the whole session lifetime, including detached windows** (when no browser is bridged), at an interval comfortably under the nginx 300 s `proxy_read_timeout` (e.g. 60 s with margin) so a detached-but-alive session is not reaped by the proxy and degraded into reconnect storms.
 
 - Replace lazy prune-in-locked-reads with a **background reaper goroutine** for idle/closed/detach-expired GC (and it must skip detached-open sessions inside their window).
-- Single-process in-memory is acceptable for the 30-node single-server deployment (metix-hk primary). Horizontal scaling / persistent store is explicitly **out of scope**.
+- Single-process in-memory is acceptable for the 30-node single-server deployment (team-b-hk primary). Horizontal scaling / persistent store is explicitly **out of scope**.
 
 ---
 
@@ -252,7 +252,7 @@ Every phase is incremental, non-breaking while poll remains the live default, an
 - `lattice-server`: change default `AgentConfig.TerminalTransport` to stream (after soak).
 - `lattice-dashboard/.../TerminalView.vue`: default the Streaming toggle on / remove the opt-in.
 - `lattice-node-agent/.../main.go:180-183`: change normalized default to stream.
-**Verification:** soak the Phase-0/1 metrics — redial count, teardown-reason mix, zero dropped-bytes, backpressure vs dead-conn split; dogfood interactive latency vs old poll on metix-hk; gstack e2e full flow.
+**Verification:** soak the Phase-0/1 metrics — redial count, teardown-reason mix, zero dropped-bytes, backpressure vs dead-conn split; dogfood interactive latency vs old poll on team-b-hk; gstack e2e full flow.
 **Breaking / rollback:** incremental and reversible per-node via the Phase-3 lever — flip individual nodes back to poll instantly. Live terminal never down (both transports coexist during rollout).
 
 ### Phase 5 — Delete poll + optional polish
@@ -309,7 +309,7 @@ Every phase is incremental, non-breaking while poll remains the live default, an
 - **Full-screen TUI test:** open vim, htop, and tmux; verify CJK/emoji column alignment (unicode11); kill nginx 2 s; confirm the app survives and the screen is **identical, not doubled, not blank** on reattach; resize the window during the drop and confirm reflow via SIGWINCH.
 - **Reconnect test:** drop and restore the WS repeatedly with backoff; verify the "reconnecting in N s" UI, manual reconnect, status badge from socket state; verify `exit` renders `process exited (code N)` and idle/max-duration kills render their reason banner.
 - **Security test:** revoke RBAC while a session is detached, then reattach → denied; confirm dual NodeID ownership re-checked on reattach; if `0x02` is kept, confirm the signal action is audited.
-- **E2E (gstack/Playwright):** full open→interact→drop→reattach→close flow on metix-hk; CJK locale; clickable links; search over 10k scrollback; mobile Canvas fallback reachable.
+- **E2E (gstack/Playwright):** full open→interact→drop→reattach→close flow on team-b-hk; CJK locale; clickable links; search over 10k scrollback; mobile Canvas fallback reachable.
 
 ---
 

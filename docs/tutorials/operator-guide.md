@@ -133,7 +133,7 @@ Minimal agent command:
 ```sh
 lattice-agent \
   -server https://lattice.example.com \
-  -node-id gmami-jp1 \
+  -node-id gate-jp1 \
   -token '<node-token>'
 ```
 
@@ -142,7 +142,7 @@ Recommended service flags for an operations node:
 ```sh
 lattice-agent \
   -server https://lattice.example.com \
-  -node-id gmami-jp1 \
+  -node-id gate-jp1 \
   -token '<node-token>' \
   -wg-ip 10.66.0.11/32 \
   -ssh-alerts \
@@ -256,7 +256,7 @@ Use DNS Deployments for a chosen authoritative node:
 3. approve and apply;
 4. publish Cloudflare records when using a CF-backed profile.
 
-Use Geo Routing for shared apexes such as `dns.roobli.org`:
+Use Geo Routing for shared apexes such as `dns.example.org`:
 
 1. add operator-owned node locations in the Fleet Map;
 2. create a Geo-Routing record with participating nodes and DNS nodes;

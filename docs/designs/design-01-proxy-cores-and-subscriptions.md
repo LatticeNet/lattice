@@ -16,7 +16,7 @@ This is the flagship feature: Lattice becomes the **central control plane for a 
 - A node-agent **deploys and reloads** its proxy core through the existing **plan → approve → apply** flow (config is rendered server-side, operator approves the diff, the agent writes the config and reloads the core).
 - The server **generates and serves subscriptions**: per-user links (`vless://`, `vmess://`, `trojan://`, `hysteria2://`, `ss://`) aggregated across the nodes that user is provisioned on, served as plaintext, base64, sing-box JSON, and Clash/Clash.Meta YAML at a tokenized URL.
 - Traffic accounting and online/expiry state flow back from agents via the existing metrics/event path and gate subscription output (expired/over-quota users disappear from their subscription and, in v2, are disabled in the rendered config).
-- It **coexists** with monitoring, DDNS (proxy node hostnames auto-published to `*.dns.roobli.org`), notify (expiry/quota/node-down alerts), nft (per-node access rules), and the WireGuard mesh (cores can bind to mesh IPs).
+- It **coexists** with monitoring, DDNS (proxy node hostnames auto-published to `*.dns.example.org`), notify (expiry/quota/node-down alerts), nft (per-node access rules), and the WireGuard mesh (cores can bind to mesh IPs).
 
 ### Explicit non-goals for v1
 - **No arbitrary core matrix.** The current MVP supports only the shared
@@ -42,8 +42,8 @@ This is the flagship feature: Lattice becomes the **central control plane for a 
 | **store** | New collections on `State` (inbounds, proxy users, node profiles, subscriptions, usage snapshots). Secret fields routed through `internal/store/crypto.go` (§3). |
 | **RBAC** | New scopes `proxy:read` / `proxy:admin` (mutations) reuse `network:plan`/`network:apply` for the deploy step, exactly as WireGuard does. Per-node allowlist (`ServerAllowlist`) already gates which nodes an operator can touch. |
 | **notify** | Reuse `internal/notify` fan-out for: user expiry (T-7/T-1/expired), quota threshold (80%/100%), and core-down (core process unhealthy) — same dispatcher as monitor/SSH alerts. |
-| **ddns** | Reuse `internal/ddns`: a proxy node's hostname (`gmami-jp1.dns.roobli.org`) is just a DDNS-bound name; subscription links use that hostname so links survive IP changes. No new DNS code. |
-| **nft** | Reuse `internal/network/nft` for the operator's per-node access rules ("deny node X reaching dmit:1234") and to restrict the core's listen exposure. Orthogonal subsystem; this design only *references* it. |
+| **ddns** | Reuse `internal/ddns`: a proxy node's hostname (`gate-jp1.dns.example.org`) is just a DDNS-bound name; subscription links use that hostname so links survive IP changes. No new DNS code. |
+| **nft** | Reuse `internal/network/nft` for the operator's per-node access rules ("deny node X reaching door:1234") and to restrict the core's listen exposure. Orthogonal subsystem; this design only *references* it. |
 | **monitor** | Reuse to health-check each core's inbound port (a `tcp` monitor on the inbound `host:port`), feeding the same up/down alerting. |
 | **outbound (SSRF guard)** | Any server→external fetch (none required in v1; subscriptions are served, not fetched) uses `internal/outbound`. The subscription *aggregator* is internal-only. |
 
@@ -200,7 +200,7 @@ type ProxyNodeProfile struct {
     NodeID     string   `json:"node_id"`
     Core       string   `json:"core"`            // sing-box (v1)
     InboundIDs []string `json:"inbound_ids"`      // which central inbounds this node serves
-    Hostname   string   `json:"hostname,omitempty"` // public name for links, e.g. gmami-jp1.dns.roobli.org
+    Hostname   string   `json:"hostname,omitempty"` // public name for links, e.g. gate-jp1.dns.example.org
     ListenIP   string   `json:"listen_ip,omitempty"` // override inbound.Listen on this node
 
     // Where the agent writes/reads on the node.
@@ -424,8 +424,8 @@ A `tcp` `Monitor` on each inbound `host:port` (created automatically when a prof
      - **clash** / **clash.meta** / **clash-meta** (Mihomo/Clash `proxies:` YAML list) — landed in iter-047 with a hand-rolled fixed-shape writer to avoid a YAML dependency.
      - `User-Agent` sniffing remains pending; explicit `?format=` is the stable contract for now.
    - Subscription headers: `Subscription-Userinfo: upload=…; download=…; total=…; expire=…` (Unix ts) so clients show quota/expiry — this is the single most loved remnawave/v2board UX touch.
-3. **DDNS**: proxy node hostnames are ordinary `DDNSProfile`s (reuse `internal/ddns`, Cloudflare provider, `*.dns.roobli.org`). No new DNS code; the design only *requires* that a node intended for subscriptions has a DDNS profile (surface a warning in the plan if `Hostname` resolves to no bound profile).
-4. **nft** (optional, operator-driven): the operator's per-node access rules ("deny gmami-jp1 → dmit:1234") remain pure `internal/network/nft` plan→apply, independent of this feature. The renderer may *emit a suggested* nft snippet to restrict the core's listen set, but does not own nft.
+3. **DDNS**: proxy node hostnames are ordinary `DDNSProfile`s (reuse `internal/ddns`, Cloudflare provider, `*.dns.example.org`). No new DNS code; the design only *requires* that a node intended for subscriptions has a DDNS profile (surface a warning in the plan if `Hostname` resolves to no bound profile).
+4. **nft** (optional, operator-driven): the operator's per-node access rules ("deny gate-jp1 → door:1234") remain pure `internal/network/nft` plan→apply, independent of this feature. The renderer may *emit a suggested* nft snippet to restrict the core's listen set, but does not own nft.
 
 ### Validation & reload
 - Server-side: JSON marshal + internal structural checks (port range, unique ports per node, known protocol/transport/security enums, reality requires a keypair, ss requires a method) before a plan is ever created — **fail-closed at plan time**.
@@ -436,7 +436,7 @@ A `tcp` `Monitor` on each inbound `host:port` (created automatically when a prof
 
 ## 7. Security
 
-**Authz.** Every mutation requires `proxy:admin`; reads require `proxy:read`; deploy requires `network:plan`+`network:apply` and is gated by the per-node `ServerAllowlist` (an operator scoped to `gmami-jp1` cannot plan/apply on `dmit-eb`). The public `/sub/{token}` route requires a 256-bit unguessable token, constant-time compared, **rate-limited** via `internal/ratelimit`, and has **no session/cookie path** (it can't be CSRF'd into an admin action).
+**Authz.** Every mutation requires `proxy:admin`; reads require `proxy:read`; deploy requires `network:plan`+`network:apply` and is gated by the per-node `ServerAllowlist` (an operator scoped to `gate-jp1` cannot plan/apply on `door-lb`). The public `/sub/{token}` route requires a 256-bit unguessable token, constant-time compared, **rate-limited** via `internal/ratelimit`, and has **no session/cookie path** (it can't be CSRF'd into an admin action).
 
 **Fail-closed.** Bad config never goes live (`sing-box check` + atomic swap). Plan-time structural validation rejects malformed inbounds. A user past `ExpiresAt` or over `TrafficLimitBytes` is **omitted from subscription output immediately** (server-authoritative, no node round-trip); v2 additionally drops them from the rendered config on the next apply. Unknown protocol/transport/security enums are rejected, not silently passed through.
 
@@ -461,7 +461,7 @@ A `tcp` `Monitor` on each inbound `host:port` (created automatically when a prof
   displays pending `proxycore/apply-config` approvals in the proxy panel and
   still queues through the existing plan-hash-bound approve API.
 - DDNS: document that the node needs a DDNS profile; warn in plan if missing.
-- **Exit bar:** operator creates an inbound + user + profile, plans `gmami-jp1`, approves, the agent applies, sing-box serves vless/reality, the user's `/sub` link imports into a client and connects. `-race` + gofmt green, adversarial security review of the new surface passed, audit events present.
+- **Exit bar:** operator creates an inbound + user + profile, plans `gate-jp1`, approves, the agent applies, sing-box serves vless/reality, the user's `/sub` link imports into a client and connects. `-race` + gofmt green, adversarial security review of the new surface passed, audit events present.
 
 ### v2 — *direct collectors, more protocols, enforcement, xray*
 - True sing-box/xray API transports behind the already-landed `ProxyUsageSnapshot` contract. Iter-049 landed the stdlib-only loopback HTTP/V2Ray-stats collector foundation and iter-050 landed quota/expiry notify alerts, but direct gRPC transport remains future work.

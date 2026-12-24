@@ -59,7 +59,7 @@ artifacts the operator reviewed and hash-bound.
 
 ## Verification
 
-- `GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/selfdns ./internal/server -run 'Test(DNS|Generate|Compose|Render|Parse|Approve|Apply)'`
+- `GOWORK=/path/to/lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/selfdns ./internal/server -run 'Test(DNS|Generate|Compose|Render|Parse|Approve|Apply)'`
 - `node --check assets/app.js`
 - `node --check assets/approval.js`
 - `node --test assets/*.test.mjs`

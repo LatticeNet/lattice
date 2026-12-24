@@ -84,7 +84,7 @@ those files into this tree.
 
 Nowhere in this tree. Production versions are stated in exactly one place, the
 production truth section of the operator's program log at the workspace root,
-verified against `https://lattice.roobli.org/api/version`. Version strings that
+verified against `https://lattice.example.org/api/version`. Version strings that
 appear in tutorials and runbooks are worked examples of a pattern, never claims
 about what is deployed. Scattered stale version claims are a documented failure
 mode of this project, so if you find one, replace it with the mechanism that

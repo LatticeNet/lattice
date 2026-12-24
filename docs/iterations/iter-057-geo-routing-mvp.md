@@ -39,7 +39,7 @@ next slice.
 
 ## Architecture (recap)
 
-`dns.roobli.org` is **delegated** (NS) from the CF parent zone to Lattice DNS
+`dns.example.org` is **delegated** (NS) from the CF parent zone to Lattice DNS
 nodes (Design 02 CoreDNS), which answer with the nearest healthy node via stock
 `geoip`+`view` reading a GeoLite2 DB. Lattice **adds no Go dependency** — it
 renders config; the GeoIP DB is an operator-provisioned runtime file where
@@ -83,9 +83,9 @@ validation; dashboard payload helpers.
 2. **NS delegation publish** (do **after** apply — a node must serve the geo zone
    before it is delegated, or resolution breaks): extend the `internal/ddns`
    Cloudflare client to NS records + a `/api/geo-routing/publish-ns` endpoint that
-   publishes `dns.roobli.org NS <dns-node-hostname>` into the CF parent zone using
+   publishes `dns.example.org NS <dns-node-hostname>` into the CF parent zone using
    the referenced `DDNSProfile`'s token (the DNS nodes' existing
-   `gmami-jp1.dns.roobli.org` A records serve as the NS targets — no separate glue).
+   `gate-jp1.dns.example.org` A records serve as the NS targets — no separate glue).
 3. ~~**Re-render trigger**~~ — **done (this slice)**: `maybeTriggerDDNS` now calls
    `touchGeoRoutingsForNode`, flagging dependent geo-routings `node-changed` on a
    node IP change so the dashboard prompts a re-plan/apply (idempotent; tested).

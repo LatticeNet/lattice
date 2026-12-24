@@ -308,7 +308,7 @@ usability gap.
 
 ### 4.3 Performance — correct shape, known ceiling
 Monitoring is **agent-push** (O(N), not O(N²)) — the right design, and it
-matches the hub decision (metix-hk primary). The ceiling is the **whole-file
+matches the hub decision (team-b-hk primary). The ceiling is the **whole-file
 JSON store under a global mutex**: every write re-encodes all state. Acceptable
 for the current ~30-node fleet; it must change before the fleet or the audit
 volume grows.
@@ -373,7 +373,7 @@ capabilities, deadlines, and audit.*
   wasm (`wazero`) only after resource limits, cancellation, egress policy,
   log/output caps, and adversarial tests exist.
 - **P** Regional aggregator / "组长" tier in the server topology: hierarchical
-  monitoring + relay through the metix-hk hub so the control plane matches the
+  monitoring + relay through the team-b-hk hub so the control plane matches the
   network design and scales sub-linearly in cross-node probes.
 
 ### Phase 4 — Operate at scale / enterprise

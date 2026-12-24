@@ -84,10 +84,10 @@ and without weakening the existing encrypted JSON store.
 Commands:
 
 ```sh
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./internal/store -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./... -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go vet ./...
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test -race ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./internal/store -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go vet ./...
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test -race ./... -count=1
 ```
 
 ## Verification Result

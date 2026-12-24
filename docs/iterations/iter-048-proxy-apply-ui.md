@@ -84,7 +84,7 @@ tests, `npm run build` passed, and whitespace check passed.
 Server compatibility smoke:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go build -o /private/tmp/lattice-server-ui048 ./cmd/lattice-server
 ```

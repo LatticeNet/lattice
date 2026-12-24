@@ -222,7 +222,7 @@ asterisk (illustrative).
 ### 4.1 Home
 
 ```
-Attention  DMIT-4 offline 6d [Open] · 1 task stalled 6d [Tasks] · 2 DDNS failing [DDNS]
+Attention  DOOR-4 offline 6d [Open] · 1 task stalled 6d [Tasks] · 2 DDNS failing [DDNS]
 32/34 online | 0 approvals waiting | 5 tasks failed in 24h* | 0 due in 7 days
 Due in 7 days (at most 5 rows)                 Fleet at a glance (map thumbnail)
 observed 4s ago · 34 nodes · via agent reports
@@ -301,7 +301,7 @@ Settings. Recent activity shows changes, not node flips.
   play icon keeps meaning "create a plan" elsewhere.
 - **Network Policy.** The group matrix is the overview picture and a cell
   click writes a rule. The Graph tab goes; a node's edges show in its sheet
-  when edges exist. Full node names (all 13 `[Metix]-` nodes read the same
+  when edges exist. Full node names (all 13 `[Team-B]-` nodes read the same
   at 8 characters). The page says NetGuard also writes nftables and links
   to it.
 - **Self-host DNS, Tunnels, Geo-Routing.** Real empty states with a

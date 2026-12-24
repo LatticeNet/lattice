@@ -285,7 +285,7 @@ due. Templates see the same variables plus `{{fleet.nodes_online}}`,
 push can carry a one-line summary. This is the cheap half of M0.7: the phone
 learns that the control plane is alive every morning, and a missing push is
 the signal. A missing push still needs a human to notice; the external
-heartbeat on lattice.roobli.org remains the only cover for the control plane
+heartbeat on lattice.example.org remains the only cover for the control plane
 itself, and that stays out of scope here.
 
 Schedules are also the timer primitive for plugins: a plugin that wants
@@ -626,7 +626,7 @@ An outbound webhook channel receives the full envelope:
 ```json
 {
   "id": "evt_...", "type": "service.down", "severity": "critical",
-  "source": {"kind": "server"}, "subject": {"kind": "node", "id": "node_...", "label": "legend-sg"},
+  "source": {"kind": "server"}, "subject": {"kind": "node", "id": "node_...", "label": "origin-sg"},
   "title": "...", "body": "...", "fields": {}, "dedupe_key": "...",
   "occurred_at": "...", "delivery_id": "nd_..."
 }
@@ -1018,7 +1018,7 @@ thing at two boundaries, and the audit action prefix (`plugin.host.` versus
 ### 9.1 A node's ssh.compromise_suspected reaching the operator's Bark
 
 ```
-node agent            lattice-server                                    bark.roobli.org      phone
+node agent            lattice-server                                    bark.example.org      phone
    |                        |                                                 |               |
    | POST /api/agent/event  |                                                 |               |
    | kind=ssh_pressure      |                                                 |               |
@@ -1029,7 +1029,7 @@ node agent            lattice-server                                    bark.roo
    |                        |   type: ssh.compromise_suspected                |               |
    |                        |   severity: critical                            |               |
    |                        |   source: {node, node_abc}                      |               |
-   |                        |   subject: {node, node_abc, "legend-sg"}        |               |
+   |                        |   subject: {node, node_abc, "origin-sg"}        |               |
    |                        |   fields: {user, address, method, prior}        |               |
    |                        |   dedupe: type|node|node_abc })                 |               |
    |                        | store event evt_1                               |               |

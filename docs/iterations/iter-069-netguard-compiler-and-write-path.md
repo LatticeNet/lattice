@@ -53,7 +53,7 @@ per-node overrides, and attached security groups into the existing
 - `lockout_risk_ssh` (**blocking**): a default-drop plan with no path to tcp/22
   from anywhere is refused *before* it can reach a node. Satisfied by a
   management-port allow, an any-protocol accept, or a trusted overlay zone.
-  This turns the dmit-eb-wee failure class from a post-apply watchdog rollback
+  This turns the door-lb-two failure class from a post-apply watchdog rollback
   into a pre-plan refusal.
 - `unverified_apply` (warn): no `public_url`, so the node cannot selfcheck the
   control plane after committing. Loud, no longer silent (gap 5).
@@ -79,7 +79,7 @@ therefore end-to-end usable with **zero apply-path change**.
 - `go build`, `gofmt -l`, `go vet` clean (GOWORK=off, pinned SDK).
 - `go test -race ./...` green, full server suite included.
 - **Parity gate has teeth (mutation-checked).** `TestLegacyBaselineRendersByteIdentically`
-  covers 8 fixtures including the real dmit-eb-wee baseline. Disabling the
+  covers 8 fixtures including the real door-lb-two baseline. Disabling the
   fast path makes it fail; restoring it makes it pass. It is red-if-removed.
 - Other new tests: trusted-zone accept renders `iifname "tailscale0" accept`
   *before* broad allows; a targeted deny renders before the allow it must beat;

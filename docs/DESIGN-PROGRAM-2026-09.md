@@ -168,15 +168,15 @@ Pulled through the host call gate with the session's CSRF token, 25 groups,
 | Config verdict | `ok` on all 138 |
 | Nodes with sing-box discovery on (runtime) | 25 of 33; 24 by launch flag |
 
-Relay structure: six hub nodes ([Metix]-DMIT-1/2/3/4, gomami-hk-turin-mini,
-gomami-jp-pulse-mini) each carry an identical bank of twelve VLESS relay lines
+Relay structure: six hub nodes ([Team-B]-DOOR-1/2/3/4, gate-hk-metro-mini,
+gate-jp-light-mini) each carry an identical bank of twelve VLESS relay lines
 (ports 31001 to 31012) that dial six exits, each exit twice (vless and hy2):
-qqpw-cd2-VDS, qqpw-cd3-VDS, Aaitr-ATT-VDS, Aaitr-Frontier-VDS, VIRCS-ATT-VDS by
-IP, and the two NAT exits (Aaitr-Frontier-NAT, Aaitr-jp-softbank-NAT) by
-`aproxy.top` names with forwarded ports. The two gomami minis carry a second,
-Trojan copy of the bank (41001 to 41012). On the `[cd]` side, mkcloud-hr-iplc
-fans out to four named endpoints (`*.roobli.org`), one of which is DMIT-eb-wee,
-which itself forwards to Aaitr-Frontier-NAT: the only two-hop chain in the
+queue-vm2-VDS, queue-vm3-VDS, Cache-DSL-VDS, Cache-Fiber-VDS, STORE-DSL-VDS by
+IP, and the two NAT exits (Cache-Fiber-NAT, Cache-jp-mobile-NAT) by
+`example.net` names with forwarded ports. The two gate minis carry a second,
+Trojan copy of the bank (41001 to 41012). On the `[team-a]` side, portal-hr-iplc
+fans out to four named endpoints (`*.example.org`), one of which is DOOR-lb-two,
+which itself forwards to Cache-Fiber-NAT: the only two-hop chain in the
 fleet.
 
 Why the topology panel prints "No topology to draw": the layout it computes is
@@ -202,23 +202,23 @@ operator digging; they are also the work list after the UI lands.
    ("Roll out managed lines") and has never been used on this fleet; the chain
    planner therefore has zero eligible targets and says so in a paragraph.
 2. Service liveness is blind: 138 `unknown`. The pilot of agent 0.3.9-alpha.1
-   on malibu and gomami-hkg is the unblocker; until then the "Not reporting a
+   on harbor and gate-hkg is the unblocker; until then the "Not reporting a
    problem" tile is a config verdict, and the copy must say so.
 3. Two exits are unresolvable by endpoint: the NAT exits are dialed by
-   `aproxy.top` names with forwarded ports, so no fleet line matches
+   `example.net` names with forwarded ports, so no fleet line matches
    `host:port`. The graph needs host-only matching (node public IP or a known
    name) with the port marked unverified, and off-fleet endpoints drawn as
    their own boxes rather than dropped.
-4. `[Metix]-gomami-jp-pulse-mini` line `VLESS-REALITY-52971` has an empty
+4. `[Team-B]-gate-jp-light-mini` line `VLESS-REALITY-52971` has an empty
    outbound reference and no server: an inbound with no route. Attention item.
-5. `[cd]-xuezhang-ca-NAT` reports runtime discovery on while its launch flag is
+5. `[team-a]-worker-ca-NAT` reports runtime discovery on while its launch flag is
    off: intent and runtime disagree; the node filter has to show both.
-6. `[cd]-huoshan-shanghai` runs `/usr/local/bin/sb` where every other node runs
+6. `[team-a]-mirror-shanghai` runs `/usr/local/bin/sb` where every other node runs
    `sb` from PATH; harmless, but the profile page should print the binary.
-7. `[cd]-Akkocloud-UK-London-KVM` geolocates to US/Santa Clara. Name or geo is
+7. `[team-a]-Depot-UK-London-KVM` geolocates to US/Santa Clara. Name or geo is
    wrong; surfaced on the node, not here.
-8. Eight online nodes do not run sing-box (mac-air, xiaoxin, homeserver, three
-   TiDB, scripts) and one is offline on agent 0.3.6 (`[OpenJobs-Data]-tmp`).
+8. Eight online nodes do not run sing-box (mac-air, tablet, homeserver, three
+   TiDB, scripts) and one is offline on agent 0.3.6 (`[Workshop-Data]-tmp`).
 9. Found by the pilot, 2026-09-02: the `sb` manager installs sing-box at
    `/etc/sing-box/bin/sing-box` owned by uid 1001 while systemd runs it as
    root. The trust selector refuses it, so liveness reads `unknown` on every
@@ -257,13 +257,13 @@ control in the toolbar and mirrored in the URL (`?lens=fleet|topology|attention`
 | [Fleet] [Topology] [Attention 4]     search: node, line, endpoint   [Filters] |
 +------------------------------------------------------------------------------+
 | FLEET (grouped by node, 25 groups, expand shows lines)                        |
-|  v [Metix]-gomami-hk-turin-mini   26 lines · 2 exits · 2 banks   ok · unknown |
+|  v [Team-B]-gate-hk-metro-mini   26 lines · 2 exits · 2 banks   ok · unknown |
 |      bank 31001-31012  vless x12  -> 6 exits          ok                      |
 |      bank 41001-41012  trojan x12 -> 6 exits          ok                      |
 |      VLESS-REALITY-8468  exit  direct                  ok   [Details]         |
 |      Trojan-8469         exit  direct                  ok   [Details]         |
-|  > [Metix]-DMIT-1                  13 lines · 1 exit · 1 bank    ok · unknown |
-|  > [cd]-mkcloud-hr-iplc            5 lines · 1 exit · 4 relays   ok · unknown |
+|  > [Team-B]-DOOR-1                  13 lines · 1 exit · 1 bank    ok · unknown |
+|  > [team-a]-portal-hr-iplc            5 lines · 1 exit · 4 relays   ok · unknown |
 |  ...                                                                          |
 |  Page 1 of 1 · 25 nodes                                                       |
 +------------------------------------------------------------------------------+
@@ -281,16 +281,16 @@ results (searching an endpoint or port flattens to matching lines).
 | TOPOLOGY   node to node · 8 relay nodes · 9 exits · 2 off-fleet endpoints     |
 | legend: verified  committed  observed  discovered ---  off-fleet [ ]          |
 |                                                                               |
-|  [DMIT-1]  ----x12---->  [qqpw-cd2-VDS]                                       |
-|  [DMIT-2]  ----x12---->  [qqpw-cd3-VDS]                                       |
-|  [DMIT-3]  ----x12---->  [Aaitr-ATT-VDS]                                      |
-|  [DMIT-4]  ----x12---->  [Aaitr-Frontier-VDS]                                 |
-|  [hk-turin-mini] -x24->  [VIRCS-ATT-VDS]                                      |
-|  [jp-pulse-mini] -x24->  [ nat-us-28tz.aproxy.top ] (Aaitr-Frontier-NAT?)     |
-|  [mkcloud-hr-iplc] -x4-> [DMIT-eb-wee] --x1--> [ nat-us-28tz.aproxy.top ]     |
-|                      \-> [xuezhang-jp-NAT] [xuezhang-ca-NAT] [Aaitr-ATT-VDS]   |
+|  [DOOR-1]  ----x12---->  [queue-vm2-VDS]                                       |
+|  [DOOR-2]  ----x12---->  [queue-vm3-VDS]                                       |
+|  [DOOR-3]  ----x12---->  [Cache-DSL-VDS]                                      |
+|  [DOOR-4]  ----x12---->  [Cache-Fiber-VDS]                                 |
+|  [hk-metro-mini] -x24->  [STORE-DSL-VDS]                                      |
+|  [jp-light-mini] -x24->  [ nat-us-28tz.example.net ] (Cache-Fiber-NAT?)     |
+|  [portal-hr-iplc] -x4-> [DOOR-lb-two] --x1--> [ nat-us-28tz.example.net ]     |
+|                      \-> [worker-jp-NAT] [worker-ca-NAT] [Cache-DSL-VDS]   |
 |                                                                               |
-| selected edge: DMIT-1 -> qqpw-cd2-VDS · 2 lines · discovered · click to list  |
+| selected edge: DOOR-1 -> queue-vm2-VDS · 2 lines · discovered · click to list  |
 +------------------------------------------------------------------------------+
 | CANONICAL TABLE (per line, filtered by the selection above)                   |
 ```
@@ -340,7 +340,7 @@ existing filter grammar.
 
 Judgment: Logs and Trace are the same evidence at two levels of structure. Logs
 is the raw sing-box line tail per source (today one source, `singbox://
-legend-sg`, 82 lines held). Trace is the connection records assembled from the
+origin-sg`, 82 lines held). Trace is the connection records assembled from the
 same sing-box output plus the Clash API, with filters in the address bar and
 collection policies per node. They belong together, and neither belongs in the
 Sub-Store plugin: Sub-Store's object is a subscription (a document the operator
@@ -364,8 +364,8 @@ say that and link to the policy tab, distinguishing "nothing matched" from
 ### Facts (production 2026-09-02, plugin 0.13.x lane; harness on the same tree)
 
 Production holds 7 of a 256-record cap: five subscriptions (cdcd-self-host and
-its .bak-20260820 copy, openjobs-host, openjobs-host-trojan, 建材市场) and two
-combinations (merge-cd-openjobs, merge-openjobs). Every record is tagged
+its .bak-20260820 copy, workshop-host, workshop-host-trojan, 建材市场) and two
+combinations (merge-ta-workshop, merge-workshop). Every record is tagged
 `migrated`, every one reads "Never refreshed", and the page banner says
 "Nothing here is reachable until you publish a share for it, in the dashboard
 under Networking": nothing on this plugin is served to any client today.
@@ -446,13 +446,13 @@ Networking" for changes. The Subscriptions lens becomes a table:
 +------------------------------------------------------------------------------+
 | [Subscriptions 7] [Files 3] [Shares 0] [Settings]                              |
 +------------------------------------------------------------------------------+
-| filter: name, tag  | kind: all subs combos | tags: cdcd openjobs self  | sort |
+| filter: name, tag  | kind: all subs combos | tags: cdcd workshop self  | sort |
 +------------------------------------------------------------------------------+
 | RECORD                 SOURCE        NODES    STEPS  PUBLISHED   LAST FETCH    |
-| openjobs-host  paid    provider link 48 → 31  3      —  [Publish] 3h ago ok    |
+| workshop-host  paid    provider link 48 → 31  3      —  [Publish] 3h ago ok    |
 | cdcd-self-host self    this fleet    138 → 12 3      /s/cdcd  ok  live         |
 | 建材市场  backup       pasted        22 → 22  0      —  [Publish] n/a          |
-| ▸ merge-cd-openjobs    2 members     43 → 43  2      —  [Publish] n/a          |
+| ▸ merge-ta-workshop    2 members     43 → 43  2      —  [Publish] n/a          |
 +------------------------------------------------------------------------------+
 ```
 
@@ -521,9 +521,9 @@ third; the form leaves the page body.
 | [All 33] [Confirmed 12] [In flight 2] [Open 16] [Failed 3] [Excluded 0]      |
 +------------------------------------------------------------------------------+
 | NODE            STAGE        SSHD NOW        PASSWORD  KNOCK   OBSERVED  ACT  |
-| [cd]-Aaitr-ATT  confirmed    :58394 only     off       armed   41s ago   ⋯    |
-| [Metix]-DMIT-1  arm failed   :22 + :58394    on        —       2m ago    Arm  |
-| [cd]-homeserver open         :22             on        —       12s ago   Arm  |
+| [team-a]-Cache-DSL  confirmed    :58394 only     off       armed   41s ago   ⋯    |
+| [Team-B]-DOOR-1  arm failed   :22 + :58394    on        —       2m ago    Arm  |
+| [team-a]-homeserver open         :22             on        —       12s ago   Arm  |
 +------------------------------------------------------------------------------+
 ```
 
@@ -578,14 +578,14 @@ wall of cards.
 
 ```
 +------------------------------------------------------------------------------+
-| Terminal                          [node ▾ [cd]-DMIT-pro-malibu  ⌘K] [Connect] |
+| Terminal                          [node ▾ [team-a]-DOOR-pro-harbor  ⌘K] [Connect] |
 | stream · bash · agent 0.3.9-alpha.2 · 0 active on this node · audited        |
 +------------------------------------------------------------------------------+
-| ┌ term_d23lpfmz4xd · [cd]-DMIT-pro-malibu · /bin/bash · 00:04:12 ──── ✕ ┐    |
-| │ root@dmit-proxy-us:/#                                                 │    |
+| ┌ term_d23lpfmz4xd · [team-a]-DOOR-pro-harbor · /bin/bash · 00:04:12 ──── ✕ ┐    |
+| │ root@door-proxy-us:/#                                                 │    |
 | │                                                                       │    |
 | └───────────────────────────────────────────────────────────────────────┘    |
-| Sessions: 1 live on this node, 0 elsewhere · recent: gomami-hkg 2h ago       |
+| Sessions: 1 live on this node, 0 elsewhere · recent: gate-hkg 2h ago       |
 +------------------------------------------------------------------------------+
 ```
 
@@ -638,11 +638,11 @@ change third.
 | [Exposure] [Groups 6] [Zones 3]                                               |
 +------------------------------------------------------------------------------+
 | NODE            OPEN TO THE INTERNET          MANAGED BY        DRIFT  SEEN   |
-| [Metix]-DMIT-1  22, 31001-31012, 32426        relay-hub, ssh    in sync 41s   |
-| [cd]-homeserver 22, 80, 443, 5432 (!)         legacy rules      unknown 12s   |
-| [cd]-mac-air    nothing managed               —                 —      2m     |
+| [Team-B]-DOOR-1  22, 31001-31012, 32426        relay-hub, ssh    in sync 41s   |
+| [team-a]-homeserver 22, 80, 443, 5432 (!)         legacy rules      unknown 12s   |
+| [team-a]-mac-air    nothing managed               —                 —      2m     |
 +------------------------------------------------------------------------------+
-| ▸ [cd]-homeserver: 5432 is open to the internet and no group allows it;      |
+| ▸ [team-a]-homeserver: 5432 is open to the internet and no group allows it;      |
 |   suggestion: bind postgres to the WireGuard zone.  [Add to group] [Ignore]  |
 +------------------------------------------------------------------------------+
 ```
@@ -869,7 +869,7 @@ Sub-Store `0.13.0-alpha.35` is live and posts share navigation to
 dropped the `/network/subscription-shares` redirect and the old allowlist
 entry. Server `alpha-0.2.2a95` (commit `6980e21`, switched 2026-09-08 05:13Z)
 pins that console. A plugin-present look on production: Publishing's share
-lens renders `/cd-self` as `live` from `latticenet.sub-store` with
+lens renders `/team-a-self` as `live` from `latticenet.sub-store` with
 client-format controls and no renderer-missing marker; Evidence Connections
 names the filter as the cause of the empty table and still reports 0 of 33
 nodes collecting (KI-10). Sub-Store's visible buttons still say "Open in

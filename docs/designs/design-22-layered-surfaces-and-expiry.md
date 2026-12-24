@@ -92,7 +92,7 @@ stays the signature element on every layer.
    offsets; a profile with none gets `14, 7, 3, 1, 0`.
 2. **Digest.** One evaluation run sends one message. Several machines firing
    together become `Lattice: 4 renewals due` with one line each
-   (`10-20  openjobs-vpn-dmit-1  7d  USD 5.00`), the soonest first, and a
+   (`10-20  workshop-vpn-door-1  7d  USD 5.00`), the soonest first, and a
    total. A single fire keeps today's title.
 3. **Auto-roll wording.** For `auto_roll` machines the reminder says the date
    will roll and the charge to expect (`auto-renews 10-20, USD 5.00`); they
@@ -130,7 +130,7 @@ stays the signature element on every layer.
 
 Production is exactly this chain: four pasted sources and one provider link,
 two combinations, sixteen files named for a person and a client
-(`for-openjobs-shenzhen-loon`), and one share. Today the four kinds sit in
+(`for-workshop-shenzhen-loon`), and one share. Today the four kinds sit in
 separate tabs and nothing shows which file a phone fetches or what a source
 feeds.
 
@@ -148,9 +148,9 @@ feeds.
 +------------------------------------------------------------------------------+
 | SOURCES            COMBINATIONS          FILES                   SHARES       |
 | [建材市场 166>25 !]─┐                                                          |
-| [cdcd-self-host 23]─┼─[merge-cd-openjobs 101]─┬─[for-cdcd-loon]──[/s/cdcd]    |
-| [openjobs-host 78]──┘                        ├─[for-cdcd-stash]    (none)     |
-| [openjobs-host-trojan 26]─[merge-openjobs 78]─┴─[for-openjobs-...] (none)     |
+| [owner-self-host 23]─┼─[merge-ta-workshop 101]─┬─[for-cdcd-loon]──[/s/cdcd]    |
+| [workshop-host 78]──┘                        ├─[for-cdcd-stash]    (none)     |
+| [workshop-host-trojan 26]─[merge-workshop 78]─┴─[for-workshop-...] (none)     |
 | ... 16 files, grouped by person when names share a prefix                    |
 +------------------------------------------------------------------------------+
 ```
@@ -160,7 +160,7 @@ feeds.
   and out, a state dot), edges for every dependency the records declare.
   Selecting a chip highlights its upstream and downstream path and dims the
   rest; the side panel opens on it. Files group by the prefix before the
-  client name when three or more share it (`for-openjobs-*`). Attention
+  client name when three or more share it (`for-workshop-*`). Attention
   items: provider expiry within 14 days or traffic above 80 percent, fetch
   failures, files with a missing member, combinations nothing uses, files not
   published, shares expiring.
@@ -206,15 +206,15 @@ contributes provider expiry to `/api/expiring` and to notifications.
 +------------------------------------------------------------------------------+
 | ROUTE MAP (7d traffic)                                                        |
 |  RELAY HUBS                         EXITS                                     |
-|  [DMIT-1]  ════ 12 lines ═══════▶  [qqpw-cd2-VDS]    33.5 GB                  |
-|  [hk-turin-mini] ═══ 24 ════════▶  [VIRCS-ATT-VDS]   97.6 GB                  |
-|  [mkcloud-hr-iplc] ── 4 ────────▶  [DMIT-eb-wee] ─▶ [nat-us… off-fleet]       |
+|  [DOOR-1]  ════ 12 lines ═══════▶  [queue-vm2-VDS]    33.5 GB                  |
+|  [hk-metro-mini] ═══ 24 ════════▶  [STORE-DSL-VDS]   97.6 GB                  |
+|  [portal-hr-iplc] ── 4 ────────▶  [DOOR-lb-two] ─▶ [nat-us… off-fleet]       |
 |  (stroke width = bytes, colour = worst line state on the edge)                |
 +------------------------------------------------------------------------------+
 | NODES   by traffic                                                            |
 | node                 role        lines  7d egress   trend      service         |
-| [Metix]-VIRCS-ATT…   exit        2      97.6 GB     ▂▃▅▆▅▇▆   running 2/2      |
-| [Metix]-DMIT-1       relay hub   13     15.2 GB     ▁▂▂▃▂▂▃   running 13/13    |
+| [Team-B]-STORE-DSL…   exit        2      97.6 GB     ▂▃▅▆▅▇▆   running 2/2      |
+| [Team-B]-DOOR-1       relay hub   13     15.2 GB     ▁▂▂▃▂▂▃   running 13/13    |
 +------------------------------------------------------------------------------+
 ```
 
@@ -262,7 +262,7 @@ contributes provider expiry to `/api/expiring` and to notifications.
 +------------------------------------------------------------------------------+
 | TOP EXITS                                                                     |
 | node                egress   share  trend    allowance                         |
-| [Metix]-VIRCS-ATT   97.6 GB  31%    ▃▅▆▇     — (set in Inventory)              |
+| [Team-B]-STORE-DSL   97.6 GB  31%    ▃▅▆▇     — (set in Inventory)              |
 +------------------------------------------------------------------------------+
 ```
 
@@ -300,11 +300,11 @@ contributes provider expiry to `/api/expiring` and to notifications.
 | Nothing is being collected                                                    |
 | Connection records exist only where collection is on. Start a capture for     |
 | the nodes you are debugging; it stops by itself.                              |
-|   nodes [ DMIT-1 x ] [ + ]   for [ 1 hour v ]          [Start capture]         |
+|   nodes [ DOOR-1 x ] [ + ]   for [ 1 hour v ]          [Start capture]         |
 +------------------------------------------------------------------------------+
 | NODES           trace         raw log                  held                   |
-| DMIT-1          off           none                     0                      |
-| legend-sg       off           sing-box, last 08-27     82 lines (stale)        |
+| DOOR-1          off           none                     0                      |
+| origin-sg       off           sing-box, last 08-27     82 lines (stale)        |
 +------------------------------------------------------------------------------+
 ```
 

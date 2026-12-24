@@ -198,9 +198,9 @@ apply approvals). The next work should now be:
 For code slices, the minimum closeout remains:
 
 ```sh
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./... -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go vet ./...
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test -race ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go vet ./...
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test -race ./... -count=1
 cd ../lattice-dashboard && npm test
 ```
 

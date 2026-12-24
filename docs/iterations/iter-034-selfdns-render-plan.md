@@ -60,8 +60,8 @@ hash-bind before any future apply path exists.
 
 ## Verification
 
-- `GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/selfdns ./internal/server -run 'Test(Generate|Compose|Render|DNS|Approval)'`
-- `GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go build ./cmd/lattice-server`
+- `GOWORK=/path/to/lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test ./internal/selfdns ./internal/server -run 'Test(Generate|Compose|Render|DNS|Approval)'`
+- `GOWORK=/path/to/lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go build ./cmd/lattice-server`
 - `node --check assets/app.js`
 - `node --check assets/approval.js`
 - `node --test assets/*.test.mjs`

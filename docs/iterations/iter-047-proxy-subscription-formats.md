@@ -108,7 +108,7 @@ hosts, SNI, ALPN, UUIDs, or public keys.
 Run from `Lattice/lattice-server` with:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work
+GOWORK=/path/to/lattice/lattice/go.work
 GOCACHE=/private/tmp/lattice-gocache
 ```
 

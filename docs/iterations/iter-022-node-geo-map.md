@@ -38,7 +38,7 @@ geo-IP lookup and never treats geo facts as authorization input.
 - No agent-reported geo ingestion in this slice. Operator-entered geo is the
   only authoritative source.
 - No latency/ASN edge overlay beyond static pin metadata.
-- No Cloudflare `*.dns.roobli.org` map-pin publishing.
+- No Cloudflare `*.dns.example.org` map-pin publishing.
 - No ingress/domain-set firewall work.
 
 ## Security Notes

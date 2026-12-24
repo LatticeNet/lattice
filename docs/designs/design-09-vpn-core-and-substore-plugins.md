@@ -537,7 +537,7 @@ plugin-served pages — out of scope here.)
 Checkpoints per phase: `GOWORK=off go -C lattice-server build/test ./...` +
 `go test -race ./internal/plugin ./internal/server` (design-08 gate) +
 `pnpm build` (dashboard) + the operator's manual smoke on a canary node
-(gomami-hkg precedent). No phase deploys to prod without explicit approval.
+(gate-hkg precedent). No phase deploys to prod without explicit approval.
 
 Highest value lands at **Phase B** (real auto-deploy) — independent of the whole
 plugin-runtime track.

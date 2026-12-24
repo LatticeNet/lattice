@@ -3,7 +3,7 @@
 > Status: **partially built**; shared `NFTInputs` prerequisite landed in iter-019; `DNSDeployment` model/store/API/dashboard foundation landed in iter-033; CoreDNS render + `/api/dns/plan` landed in iter-034; rollback-protected apply + status reconciliation landed in iter-035; Cloudflare publish + IP-change publication landed in iter-036; apply/publish status split landed in iter-037; pinned CoreDNS install landed in iter-038 · Author: design pass 2026-06-13 · Build target: the operator builds against this directly.
 > Companion to: `architecture.md` (DDNS, Cloudflare Tunnel, WireGuard, Storage, Safety Model), `PRODUCT-VISION.md` (pillars P1 Trust / P4 Durability), `development-workflow.md` (Plan→Execute→Review→Iterate).
 
-This document specifies a **CORE server-owned provider** (in the same class as `internal/ddns`, `internal/cftunnel`, `internal/wireguard`, `internal/network`) that lets an operator deploy a private DNS resolver/authoritative server onto a chosen node with a single approval, pair it with per-node nftables access rules, and publish a Cloudflare subdomain (e.g. `gmami-jp1.dns.roobli.org`) that DDNS keeps pointed at that node's public IP. It reuses the existing `plan → approve → apply` machinery verbatim; it adds no new external Go dependency and no CGo.
+This document specifies a **CORE server-owned provider** (in the same class as `internal/ddns`, `internal/cftunnel`, `internal/wireguard`, `internal/network`) that lets an operator deploy a private DNS resolver/authoritative server onto a chosen node with a single approval, pair it with per-node nftables access rules, and publish a Cloudflare subdomain (e.g. `gate-jp1.dns.example.org`) that DDNS keeps pointed at that node's public IP. It reuses the existing `plan → approve → apply` machinery verbatim; it adds no new external Go dependency and no CGo.
 
 ---
 
@@ -53,14 +53,14 @@ before validating the Corefile. Without a configured source, the old fail-closed
   and records it as a **pending approval** for the bound node. Approval with
   `queue_apply` dispatches the bounded apply task the agent pulls and executes
   (write reviewed config → nft rollback commit → restart/verify service).
-- The server **auto-creates/maintains a Cloudflare DNS record** for the deployment's public hostname (e.g. `gmami-jp1.dns.roobli.org` → node A/AAAA) by **reusing the `internal/ddns` Cloudflare provider** and binding it to the node's IP-change trigger, so the hostname tracks the node forever with zero further clicks.
+- The server **auto-creates/maintains a Cloudflare DNS record** for the deployment's public hostname (e.g. `gate-jp1.dns.example.org` → node A/AAAA) by **reusing the `internal/ddns` Cloudflare provider** and binding it to the node's IP-change trigger, so the hostname tracks the node forever with zero further clicks.
 - The server **renders the matching nftables open/restrict rule** for the DNS port and folds it into the node's existing `internal/network` nft plan, so opening the resolver is one coordinated, audited change — never a hand-edited firewall.
 - Status (installed/running/last-reload/last-error, resolved hostname, last published IP) is reported back and surfaced per node.
 
 ### 1.2 Explicit non-goals (v1)
-- **No anycast / geo-routing of the apex** `dns.roobli.org` across many nodes. v1 publishes one **per-node** subdomain. Cloudflare geo-steering / load-balancing of a shared apex is **v2** (§8) and depends on a CF Load Balancer subscription we will not assume.
+- **No anycast / geo-routing of the apex** `dns.example.org` across many nodes. v1 publishes one **per-node** subdomain. Cloudflare geo-steering / load-balancing of a shared apex is **v2** (§8) and depends on a CF Load Balancer subscription we will not assume.
 - **No recursive open resolver to the public internet by default.** Default posture is **fail-closed**: the resolver answers only from the WireGuard mesh CIDR (and loopback); public exposure is an explicit opt-in that widens the nft rule and is loudly audited.
-- **No authoritative hosting of `roobli.org` itself.** v1 serves *private* zones (split-horizon internal names, mesh service discovery, ad-block/upstream-forward). The apex stays on Cloudflare. Authoritative public hosting is out of scope.
+- **No authoritative hosting of `example.org` itself.** v1 serves *private* zones (split-horizon internal names, mesh service discovery, ad-block/upstream-forward). The apex stays on Cloudflare. Authoritative public hosting is out of scope.
 - **No DNSSEC signing, no DoH server, no per-client ACL policy language** in v1 (CoreDNS `acl`/`dnssec` plugins are a later phase).
 - **No engine zoo.** v1 ships exactly one engine (CoreDNS). The model is engine-tagged so a second engine (e.g. `dnsmasq`, `knot-resolver`) can be added later, but adding engines is not a v1 deliverable.
 - **No agent-initiated DNS changes.** The agent never edits the firewall or DNS config on its own; everything flows through plan→approve→apply. (Consistent with the least-trust agent.)
@@ -119,7 +119,7 @@ const (
 
 // DNSZone is one served block of the resolver config.
 type DNSZone struct {
-    Suffix   string   `json:"suffix"`             // "mesh.roobli.internal." or "." for default
+    Suffix   string   `json:"suffix"`             // "mesh.example.internal." or "." for default
     Mode     string   `json:"mode"`               // forward | static | block
     Upstreams []string `json:"upstreams,omitempty"` // for forward: "1.1.1.1", "tls://1.1.1.1" (validated)
     Records  []DNSRecord `json:"records,omitempty"` // for static
@@ -127,7 +127,7 @@ type DNSZone struct {
 
 // DNSRecord is a static record served authoritatively for a static zone.
 type DNSRecord struct {
-    Name  string `json:"name"`  // "gw.mesh.roobli.internal." (FQDN within the zone)
+    Name  string `json:"name"`  // "gw.mesh.example.internal." (FQDN within the zone)
     Type  string `json:"type"`  // A | AAAA | CNAME
     Value string `json:"value"` // IP or target host
     TTL   int    `json:"ttl,omitempty"`
@@ -155,7 +155,7 @@ type DNSDeployment struct {
     // the existing internal/ddns Cloudflare provider and keeps it current on
     // IP-change. CFAPIToken is SECRET-AT-REST (see §3.1). If a DDNSProfile id is
     // supplied instead, reuse that profile's token/zone rather than storing a new one.
-    Hostname     string `json:"hostname,omitempty"`      // "gmami-jp1.dns.roobli.org"
+    Hostname     string `json:"hostname,omitempty"`      // "gate-jp1.dns.example.org"
     PublishIPv4  bool   `json:"publish_ipv4"`            // default true
     PublishIPv6  bool   `json:"publish_ipv6"`            // default false
     RecordTTL    int    `json:"record_ttl,omitempty"`    // default 60
@@ -411,7 +411,7 @@ Each phase ships as a tested, reviewed, committed slice (the §5 cadence in PROD
   and plan-hash review flow. `applyScriptFor` has a fail-closed `selfdns` case
   until the apply slice lands.
 - `POST /api/dns/publish` reusing `ddns.Apply` for a one-shot CF record set; **manual** publish only (no auto IP-change hook yet).
-- **Exit bar:** operator creates a CoreDNS forwarder on `gmami-jp1`, mesh-only, port 53/udp+tcp restricted to the WG CIDR, approves the plan (with the nft port opened in the same approval), the agent installs+runs CoreDNS, `gmami-jp1.dns.roobli.org` resolves to the node via a manual publish, all steps audited; `go test -race ./...` + gofmt green; adversarial review passed.
+- **Exit bar:** operator creates a CoreDNS forwarder on `gate-jp1`, mesh-only, port 53/udp+tcp restricted to the WG CIDR, approves the plan (with the nft port opened in the same approval), the agent installs+runs CoreDNS, `gate-jp1.dns.example.org` resolves to the node via a manual publish, all steps audited; `go test -race ./...` + gofmt green; adversarial review passed.
 
 **v2 — continuous publish + static/block zones + public exposure.**
 - Extend `maybeTriggerDDNS` to walk `DNSDeploymentsForNode` (hostname follows node IP automatically).
@@ -421,7 +421,7 @@ Each phase ships as a tested, reviewed, committed slice (the §5 cadence in PROD
 - **Exit bar:** a node's DNS subdomain self-heals across IP changes; an operator can serve a private split-horizon zone and a sinkhole; public exposure is possible but loud; UI surfaces it end-to-end with E2E verification.
 
 **Later — apex steering, DoT/DoH, DNSSEC, second engine, per-client ACL.**
-- CF geo-routing / load-balancing of `dns.roobli.org` across multiple per-node deployments (depends on a CF LB plan; design the steering policy as a separate doc).
+- CF geo-routing / load-balancing of `dns.example.org` across multiple per-node deployments (depends on a CF LB plan; design the steering policy as a separate doc).
 - CoreDNS `tls`/`acl`/`dnssec` plugins; a second engine behind the engine tag if a real need appears (ADR required if it adds a dependency).
 - **Exit bar (per item):** each is its own tested/reviewed slice with its own exit bar; none regresses the fail-closed default.
 
@@ -438,7 +438,7 @@ Each phase ships as a tested, reviewed, committed slice (the §5 cadence in PROD
   allowlist keyed by version.
 - **nft single-table coupling.** The node's full ruleset is server-rendered into one `inet lattice_guard` table; the DNS port must be folded into the *same* render, not a second table, or the existing renderer would drop it. This means the DNS plan needs the node's *current* nft inputs. Open: where do those inputs live authoritatively today (are they persisted per node, or recomputed)? **Action: confirm the nft input source before building §6.1(b); if nft inputs aren't persisted per node, persist them (small store addition) so DNS and base firewall compose deterministically.** This is the single most important pre-build clarification.
 - **Port 53 + systemd-resolved.** Many distros run `systemd-resolved` on `127.0.0.53:53`, which can conflict. v1 binds the resolver to the **mesh IP**, sidestepping the loopback stub; document that public exposure on a resolved host needs the stub disabled. Surface a clear error from the apply script rather than a silent bind failure.
-- **CF record type vs proxy.** Records are grey-cloud (un-proxied) by design; confirm the operator's `dns.roobli.org` delegation expectations match (the apex stays Cloudflare-managed; only the per-node label is a grey-cloud A/AAAA).
+- **CF record type vs proxy.** Records are grey-cloud (un-proxied) by design; confirm the operator's `dns.example.org` delegation expectations match (the apex stays Cloudflare-managed; only the per-node label is a grey-cloud A/AAAA).
 - **Reconciliation of apply result → deployment status.** The task-result handler must correlate a finished apply task back to its deployment to set `running/failed`. Open: carry `dns_id` in task metadata vs. approval linkage. **Recommendation: stamp `dns_id` into the task (a small `Task.Metadata` or a typed link) at queue time** — cleaner than parsing scripts.
 - **Engine choice durability.** CoreDNS is pure-Go and static-linkable, which fits zero-CGo perfectly. If a future engine needs CGo, it's disqualified or must be an out-of-tree plugin — note this in the engine-tag ADR.
 

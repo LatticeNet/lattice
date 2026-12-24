@@ -49,7 +49,7 @@ whether CoreDNS/nft failed or whether the A/AAAA record publish failed.
 ## Verification
 
 - `go test ./model` in `lattice-sdk`
-- `GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test -count=1 ./internal/server -run 'TestDNS'`
+- `GOWORK=/path/to/lattice/lattice/go.work GOCACHE=/private/tmp/lattice-gocache go test -count=1 ./internal/server -run 'TestDNS'`
 - `node --check assets/app.js`
 - `node --check assets/dns.js`
 - `node --test assets/*.test.mjs`

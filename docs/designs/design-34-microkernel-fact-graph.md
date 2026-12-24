@@ -119,17 +119,17 @@ Proxy lines are modeled as ordered `hop_of` edges (`client -> relay_nginx -> rel
 
 ## 9. Wave 4 plan: local certificate patrol and L4-fronted lines (planned 2026-12-07, not implemented)
 
-Both items come from the 2026-12-07 review of the three self-steal entries (`dmit-eb-wee`, `node_4ol55vwphys3rgdt`, `legend-sg`). Both extend what exists; neither adds a store or an SDK struct per kind.
+Both items come from the 2026-12-07 review of the three self-steal entries (`door-lb-two`, `node_samplec2samplec2`, `origin-sg`). Both extend what exists; neither adds a store or an SDK struct per kind.
 
 ### 9.1 Local Let's Encrypt certificate patrol
 
-**What exists.** `CertCollector` handshakes each `LATTICE_CERT_TARGETS` entry every 6 hours and writes `tls.cert`, `tls.not_after` and `tls.fingerprint`. Nine certificates are in the graph, including `notes`, `archive` and `atlas.lichenfolio.com`.
+**What exists.** `CertCollector` handshakes each `LATTICE_CERT_TARGETS` entry every 6 hours and writes `tls.cert`, `tls.not_after` and `tls.fingerprint`. Nine certificates are in the graph, including `notes`, `archive` and `atlas.example.com`.
 
 **What is missing.**
 
-1. Targets are listed by hand, so a new site is not watched. `tidemark.lichenfolio.com` has been served on `legend-sg` since 2026-12-02 and is in no target list.
+1. Targets are listed by hand, so a new site is not watched. `tidemark.example.com` has been served on `origin-sg` since 2026-12-02 and is in no target list.
 2. Nothing reads `tls.not_after`. For certificates, `/api/expiring` lists TLS monitors only, and a message is sent only when such a monitor fails its fixed day threshold. A graph certificate can expire without either.
-3. Expiry alone finds a broken renewal late. On `legend-sg` the ACME API timed out and `atlas` used the `standalone` authenticator while nginx held port 80 (both fixed on 2026-12-07). The certificate still had 77 days left; the first visible sign would have come after the renewal date of 2027-01-23.
+3. Expiry alone finds a broken renewal late. On `origin-sg` the ACME API timed out and `atlas` used the `standalone` authenticator while nginx held port 80 (both fixed on 2026-12-07). The certificate still had 77 days left; the first visible sign would have come after the renewal date of 2027-01-23.
 
 **Plan.**
 

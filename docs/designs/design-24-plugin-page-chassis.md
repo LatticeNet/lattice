@@ -117,12 +117,12 @@ The toolbar row has no filter chips. A page that needs a persistent filter (a so
 +------------------------------------------------------------------------------+
 | NODE / LINE          ROLE      ENDPOINT     …   CONFIG    SERVICE    ACTIONS |
 +------------------------------------------------------------------------------+
-| > [cd]-Aaitr-ATT-VDS   1 line · 1 exit           ● ok     (running)  [Evidence]|
-|   aaitr-att                                                                  |
-| > [cd]-DMIT-eb-wee     3 lines · 1 relay · 2 exit ● ok    (running)  [Evidence]|
-|   dmit-eb-wee                                                                |
-| v [Metix]-DMIT-1       13 lines · 12 relay · 1 exit · bank of 12 vless → 7 nodes
-|   dmit-1                                                                     |
+| > [team-a]-Cache-DSL-VDS   1 line · 1 exit           ● ok     (running)  [Evidence]|
+|   cache-dsl                                                                  |
+| > [team-a]-DOOR-lb-two     3 lines · 1 relay · 2 exit ● ok    (running)  [Evidence]|
+|   door-lb-two                                                                |
+| v [Team-B]-DOOR-1       13 lines · 12 relay · 1 exit · bank of 12 vless → 7 nodes
+|   door-1                                                                     |
 |     > 12 vless relays   (bank)  203.0.113.4   …     ● ok     (running)       |
 |       ports 24443 to 24454                                                   |
 |     vless-exit-1        (exit)  :443 203.0.… …      ● ok     (running)  [Details][⇢]|
@@ -297,7 +297,7 @@ Specification:
 - The sticky region is one opaque block per row from x=0 to the Node column's right edge: the selection checkbox and the name cell are rendered inside one grid cell that is `position: sticky; left: 0`, carrying the row's left padding inside it (`padding-left: 12px`) so no transparent strip exists to its left. Its background is `var(--card)` on the row and `var(--card)` on the header, the same surface, opaque, never a `color-mix` into transparent. Hover paints the sticky cell `color-mix(in oklab, var(--foreground) 3%, var(--card))` (the opaque form of the row hover). The selected row paints the sticky cell `color-mix(in oklab, var(--primary) 8%, var(--card))`.
 - z-index: sticky cells 10, the sticky header cell 20, the rest of the row 0. The card's `overflow-x: auto` wrapper is the containing scroller and nothing else in the row is positioned.
 - Right edge: `box-shadow: inset -1px 0 0 var(--border)` on the sticky cell and on its header cell, so the pinned column ends in a hairline whatever passes under it.
-- Owner (the bracketed name prefix, `splitNamePrefix`) moves out of the Node cell into its own "Owner" column immediately after Node, rendered as a tag chip, sortable, 112px wide (the widest owner, "OpenJobs-Data", measures 103px at 14px medium and 81px at the chip's 11px, plus 10px chip padding and 12px cell padding; 112 matches the Status column). Grouping by owner remains a group-by option and does not change the column.
+- Owner (the bracketed name prefix, `splitNamePrefix`) moves out of the Node cell into its own "Owner" column immediately after Node, rendered as a tag chip, sortable, 112px wide (the widest owner, "Workshop-Data", measures 103px at 14px medium and 81px at the chip's 11px, plus 10px chip padding and 12px cell padding; 112 matches the Status column). Grouping by owner remains a group-by option and does not change the column.
 - Node cell content: status dot (8px) aligned to the name's baseline (`align-items: baseline` on the flex row with the dot given `align-self: center` on its own 20px line box, or a `translateY(-1px)` at 14px; the current `items-center` on a two-line cell floats the dot between the two lines), then a 20px line for the name at 14px weight 500, and a 16px line for the id at `--text-mono` 12px mono muted. Both lines truncate with the full value in the title; at compact density the id line is hidden.
 - Node column width: measured, not estimated. `nameTrackMin` currently estimates 8.3px per character and admits it ("An estimate, not a measurement"). The column takes the width of the longest name body on the page plus the fixed chrome, measured once per data load with `CanvasRenderingContext2D.measureText` on an offscreen canvas in the page's computed body font ("500 14px" of the body stack), and re-measured on `document.fonts.ready`. If the CSP refuses a canvas context the fallback is the existing estimate. The result is clamped to `[180, 440]` as today.
 
@@ -305,14 +305,14 @@ Measured widths used here (33 live nodes, names read from `/api/nodes`, owner pr
 
 | Name body | Width, 14px medium |
 | --- | --- |
-| Akkocloud-UK-London-KVM | 180px (PIL), 187px (Chrome, recorded in `nodesTableModel.ts`) |
-| gomami-jpn-pulse-nano | 152px |
-| Aaitr-jp-softbank-NAT | 149px |
-| gomami-hk-turin-mini | 137px |
-| gomami-jp-pulse-mini | 137px |
-| LegendVPS-SG-EVO | 132px |
+| Depot-UK-London-KVM | 180px (PIL), 187px (Chrome, recorded in `nodesTableModel.ts`) |
+| gate-jpn-light-nano | 152px |
+| Cache-jp-mobile-NAT | 149px |
+| gate-hk-metro-mini | 137px |
+| gate-jp-light-mini | 137px |
+| OriginVPS-SG-EVO | 132px |
 
-The longest id, `node_4ol55vwphys3rgdt`, measures 147px at 12px SF Mono and sits under the name without truncating.
+The longest id, `node_samplec2samplec2`, measures 147px at 12px SF Mono and sits under the name without truncating.
 
 Node column width on this fleet, taking the Chrome figure: 12px row padding + 8px dot + 8px gap + 187px name + 12px cell padding + 1px hairline = 228px; with the selection checkbox in the same sticky cell add 16px + 12px gap = 256px. The chassis rounds to the 4px grid: 228px without selection, 256px with. The old estimate for the same fleet produced 239px with the prefix badge inside the cell (the comment in `NodeTable.vue` names that number), so moving the owner out and measuring the body saves 11px at the widest and removes the guess.
 

@@ -29,7 +29,7 @@
 Three capabilities, one cohesive slice:
 
 1. **Per-node nft access control.** Let the operator express egress/ingress access rules in
-   *cluster terms* — "node `gmami-jp1` may NOT reach `dmit-eb`'s IP on TCP/1234", "node A may reach
+   *cluster terms* — "node `gate-jp1` may NOT reach `door-lb`'s IP on TCP/1234", "node A may reach
    node B on the mesh", "deny node X all external egress except 443" — and compile them to validated
    nftables rules rendered onto the **target** node through the existing `plan → approve → apply`
    flow. Rules reference **nodes** (resolved to their current IPs server-side), **CIDRs**, **ports**,
@@ -122,7 +122,7 @@ The first committed apply path is intentionally narrower than the full design:
 | **store** | `NetPolicy` (the rule document) is landed in JSON state and the bbolt foundation as of iter-020. `Node.Geo` is operator-owned map metadata with JSON + bbolt record-level update helpers as of iter-022. Policy and geo are **not secret**; CF token for the optional DNS step already lives in `DDNSProfile` (secret-at-rest). |
 | **RBAC** | New scopes `netpolicy:read` / `netpolicy:admin`, plus reuse of `network:apply` for the apply step, all honoring the existing per-node `ServerAllowlist`. |
 | **notify** | Reuse `internal/notify` fan-out for "policy applied / apply failed / auto-rolled-back" alerts. No new channel code. |
-| **ddns** | Reuse `ddns.Cloudflare.SetRecord` (already a clean `SetRecord(ctx, Record)` provider) if the operator wants `*.dns.roobli.org` map pins published — optional, off by default. |
+| **ddns** | Reuse `ddns.Cloudflare.SetRecord` (already a clean `SetRecord(ctx, Record)` provider) if the operator wants `*.dns.example.org` map pins published — optional, off by default. |
 | **audit** | Every plan/approve/apply/rollback emits a hash-chained `network.policy.*` event with the approval id and a hash of the compiled ruleset. |
 
 ### CORE-provider vs plugin — decision
@@ -278,9 +278,9 @@ verbatim in the diff).
 **Graph response shape** (computed server-side from compiled policy, never trusts the client):
 ```json
 {
-  "nodes": [{"id":"gmami-jp1","name":"gmami-jp1","online":true}],
+  "nodes": [{"id":"gate-jp1","name":"gate-jp1","online":true}],
   "edges": [
-    {"from":"gmami-jp1","to":"dmit-eb","action":"deny",
+    {"from":"gate-jp1","to":"door-lb","action":"deny",
      "protocol":"tcp","ports":[1234],"direction":"egress","via":"node"}
   ],
   "externals": [
@@ -419,7 +419,7 @@ structs.
 
 ### 6.3 Cloudflare DNS (optional, off by default)
 If `map_pin_dns` is enabled for a node, reuse `ddns.Cloudflare.SetRecord` to publish/refresh
-`<node>.dns.roobli.org` so the map can deep-link to a stable name. This is *purely cosmetic* for the
+`<node>.dns.example.org` so the map can deep-link to a stable name. This is *purely cosmetic* for the
 map and must not be coupled to policy apply. Reuses the existing SSRF-guarded outbound client and the
 already-encrypted CF token. Default off — the map works entirely from stored geo facts.
 
@@ -491,7 +491,7 @@ Smallest end-to-end slice that delivers the operator's exact ask.
 - extend `server_netpolicy.go` with `POST /api/netpolicy/plan`; reuse `handleApprove`.
 - `applyScriptFor` `nftpolicy` branch **with the dead-man rollback** + agent `--selfcheck-controlplane`.
 - Server consumes the apply `TaskResult` to update `NetPolicy` status + audit + notify.
-- **Exit bar:** operator can create "deny `gmami-jp1` egress to `dmit-eb` TCP/1234", plan → see the
+- **Exit bar:** operator can create "deny `gate-jp1` egress to `door-lb` TCP/1234", plan → see the
   diff → approve+apply, the rule is live on the node verified by `nft list ruleset`, a deliberately
   self-locking policy auto-rolls-back within 60s (tested), and the control-plane-allow invariant has a
   red-if-removed test. No UI required yet (API + curl acceptable).
