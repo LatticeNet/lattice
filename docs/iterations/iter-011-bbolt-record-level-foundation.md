@@ -61,11 +61,11 @@ Targeted tests added in `lattice-server/internal/store/bolt_state_test.go`:
 Commands run:
 
 ```sh
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./internal/store -run TestBoltState -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./internal/store -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test ./... -count=1
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go vet ./...
-GOCACHE=/tmp/lattice-review-go-build GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work go test -race ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./internal/store -run TestBoltState -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./internal/store -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test ./... -count=1
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go vet ./...
+GOCACHE=/tmp/lattice-review-go-build GOWORK=/path/to/lattice/lattice/go.work go test -race ./... -count=1
 ```
 
 ## Residuals

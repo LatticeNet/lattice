@@ -162,7 +162,7 @@ location = /api/agent/terminal/stream { ... same ... }   # agent dial-in
 
 - CF: confirm host is proxied (orange cloud); CF supports WebSocket automatically — verify **no "Cache Everything" page rule** hits these paths. The existing ops note already mandates 300 s timeouts + Upgrade headers for terminal WS proxying.
 - Set `Upgrader.CheckOrigin` to same-origin (check the CF-forwarded host since CF terminates TLS).
-- **Phase-0 gate:** `wscat -c wss://lattice.roobli.org/...` must round-trip through CF+nginx before any client code shifts.
+- **Phase-0 gate:** `wscat -c wss://lattice.example.org/...` must round-trip through CF+nginx before any client code shifts.
 
 ### A.8 Migration — phased, dual-mode, production-safe
 
@@ -370,7 +370,7 @@ These require production access / `git push` / a prod deploy and are intentional
 
 **nginx (origin) — add WS upgrade** for the streaming terminal on `/api/terminal/` (browser attach) and `= /api/agent/terminal/stream` (agent dial). Exact block in §A.7: `proxy_http_version 1.1` + `Upgrade`/`Connection "upgrade"` + `proxy_read_timeout 300s` + `proxy_buffering off`. Then `nginx -t && nginx -s reload`.
 
-**Cloudflare:** confirm the host is proxied (WS auto-supported); ensure no "Cache Everything" rule hits `/api/terminal/*`. Verify: `wscat -c wss://lattice.roobli.org/api/terminal/sessions/<id>/attach`.
+**Cloudflare:** confirm the host is proxied (WS auto-supported); ensure no "Cache Everything" rule hits `/api/terminal/*`. Verify: `wscat -c wss://lattice.example.org/api/terminal/sessions/<id>/attach`.
 
 **SSH canary (dual-mode, reversible):**
 1. Deploy the new server image — the hub is dark-launched; old poll routes still serve (zero behavior change).

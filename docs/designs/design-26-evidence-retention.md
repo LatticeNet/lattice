@@ -6,7 +6,7 @@ Reference: lattice-server `integration` at 1843d69, lattice-node-agent `integrat
 
 ## Summary
 
-The operator asked, on `/platform/evidence?range=all&node_id=legend-sg&source=singbox-3a0732451aa2205b&view=overview`, whether Evidence supports long-term monitoring or selective node monitoring, and how a whole cluster's data can be stored when it "needs a big database".
+The operator asked, on `/platform/evidence?range=all&node_id=origin-sg&source=singbox-3a0732451aa2205b&view=overview`, whether Evidence supports long-term monitoring or selective node monitoring, and how a whole cluster's data can be stored when it "needs a big database".
 
 Today Evidence is a short-horizon tool. Connection records live 14 days and capture lines 7 days, all inside a fixed 2 GiB cap on `trace.db`; raw sing-box lines have a per-source byte cap and no time limit; the only longer-lived structure, a 90-day table of five-minute rollups, is written and never read by any endpoint. Selection exists per node (a policy with a level and a line budget) and per capture (nodes, users, lines, destinations, at most two hours), but switching a node on silently does nothing unless that node's Clash API address was set through the raw API, and the console can neither set it nor show that it is missing. All 34 nodes are off, so there is nothing to keep.
 
@@ -20,7 +20,7 @@ The node agent reads sing-box's loopback Clash API, never a log file. `lattice-n
 
 There are two switches.
 
-The node policy is `model.TracePolicy{Enabled, Level, BudgetLinesPerSec, ClashAPIAddr, SecretPath}` (lattice-sdk `model/trace.go:66`), stored on the node and set by `POST /api/trace/policy` (`internal/server/server_trace.go:530`) with scope `log:admin` on that node and an audit event `trace.policy.set`. The default level is `debug`, and that is a correctness requirement: sing-box logs every close line at debug or trace, none at info (`server_trace.go:56-67`). Enabling a node turns on two streams at once and they cannot be separated: every connection record, and every raw line the floor keeps, which goes to a server-minted virtual log source `singbox://<node>` (`ensureSingBoxLogSource`, `server_trace.go:959`). The `source=singbox-3a0732451aa2205b` in the operator's link is exactly that source for `legend-sg`: the id is the first 8 bytes of `sha256("singbox|legend-sg")`.
+The node policy is `model.TracePolicy{Enabled, Level, BudgetLinesPerSec, ClashAPIAddr, SecretPath}` (lattice-sdk `model/trace.go:66`), stored on the node and set by `POST /api/trace/policy` (`internal/server/server_trace.go:530`) with scope `log:admin` on that node and an audit event `trace.policy.set`. The default level is `debug`, and that is a correctness requirement: sing-box logs every close line at debug or trace, none at info (`server_trace.go:56-67`). Enabling a node turns on two streams at once and they cannot be separated: every connection record, and every raw line the floor keeps, which goes to a server-minted virtual log source `singbox://<node>` (`ensureSingBoxLogSource`, `server_trace.go:959`). The `source=singbox-3a0732451aa2205b` in the operator's link is exactly that source for `origin-sg`: the id is the first 8 bytes of `sha256("singbox|origin-sg")`.
 
 A capture is a `TraceSession` with a filter (node ids, user ids, line uuids, destination patterns), a level and a TTL of at most 2 hours (`traceSessionMaxTTL`, `server_trace.go:32`), enforced on the server and again on the agent (`expireSessionsLocally`). At most 16 run at once and 8 per node. A capture turns the collector on for its nodes even where the policy is off (`tracepolicy.Set.Enabled`).
 
@@ -283,10 +283,10 @@ observed 12 s ago · detail back to 27 Sep (7 d) · archive since 2 Nov 2025 · 
 | failures by close reason  (stacked, existing chart palette)                             |
 +-----------------------------------------------------------------------------------------+
 NODE            RECORDING              HORIZON over the chosen range              HELD
-legend-sg       records, all           [ aaaaaaaaaaaaaaaaaaaaaaaaa|ddddddd ]       41 k
-dmit-1          records, auto 86%      [ aaaaaaaaaaaaaaaaaaaaaaaaa|ddddddd ]      212 k
-gomami-hkg      not ready: no Clash API  [Set up]  [ ........................... ]   -
-xuezhang-jp     off                    [ ttttttttttttttttttttttttt|ttttttt ]   trends only
+origin-sg       records, all           [ aaaaaaaaaaaaaaaaaaaaaaaaa|ddddddd ]       41 k
+door-1          records, auto 86%      [ aaaaaaaaaaaaaaaaaaaaaaaaa|ddddddd ]      212 k
+gate-hkg      not ready: no Clash API  [Set up]  [ ........................... ]   -
+worker-jp     off                    [ ttttttttttttttttttttttttt|ttttttt ]   trends only
 ```
 
 The horizon strip is one row-height bar per node over the range the trend chart shows: `d` local detail in `--primary`, `a` archived in `--primary` at low opacity with a hairline `--border`, `t` trends only in `--muted`, blank where nothing was collected. The tick is the node's local horizon. Hover or focus names each segment and its dates; the strip is a link into Explore for that node and that span.
@@ -294,7 +294,7 @@ The horizon strip is one row-height bar per node over the range the trend chart 
 Explore, at the boundary of local detail:
 
 ```
-| 27 Sep 00:04:11  legend-sg  u_3f..  api.openai.com:443   eof   12.1 s |
+| 27 Sep 00:04:11  origin-sg  u_3f..  api.openai.com:443   eof   12.1 s |
 +------------------------------------------------------------------------+
 | Older detail for this window is archived: 3 nodes, 26 hourly parts,     |
 | about 14 MB. Trends above already cover it.     [Fetch archived detail] |
@@ -308,9 +308,9 @@ Collection gains a recording table and a retention panel:
 ```
 [ ] 3 selected     Records [on v]   Raw lines [off v]   Archive [on v]       [Apply to 3]
 NODE          READY                 RECORDS          RAW LINES       FILES   ARCHIVE
-legend-sg     ready                 on, all (pin)    off             1       on
-dmit-1        ready                 on, auto 86%     debug, 3 d      0       on
-gomami-hkg    no Clash API [Set up] -                -               2       -
+origin-sg     ready                 on, all (pin)    off             1       on
+door-1        ready                 on, auto 86%     debug, 3 d      0       on
+gate-hkg    no Clash API [Set up] -                -               2       -
 This change: +23 MB a day before sampling. Horizon stays 7 d at 81% of clean connections. Archive +3 MB a day, about $0.01 a month.
 
 Local budget 1 GiB · detail 7 d target · 5 min 14 d · 1 h 90 d · 1 day 400 d          [Edit]

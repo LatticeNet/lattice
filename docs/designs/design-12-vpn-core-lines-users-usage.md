@@ -2,7 +2,7 @@
 
 ## Status
 
-**IMPLEMENTED & DEPLOYED 2026-06-29** — all of S0–S5 are live on gomami-hkg
+**IMPLEMENTED & DEPLOYED 2026-06-29** — all of S0–S5 are live on gate-hkg
 (vpn-core plugin **v0.7.0**; plugin loader "2 loaded, 0 rejected"; live system
 runner). Verified end-to-end through the design-10 gateway:
 `latticenet.vpn-core/{lines,users,usage,profiles,subscriptions}` all return data
@@ -14,7 +14,7 @@ and `VpnCoreUsageView` i18n fixed in dashboard `09513f9`. Access Tokens renderin
 was also fixed in server `de46e2a` + dashboard `9f41589` (`revoked_at` zero-time
 and nil `server_allowlist` no longer break the page).
 
-**Operational update 2026-06-29:** `openjobs-dmit-4` exposed the common standard
+**Operational update 2026-06-29:** `workshop-door-4` exposed the common standard
 sing-box deployment shape: `sing-box run -c /etc/sing-box/config.json -C
 /etc/sing-box/conf`, no 233boy `sb --json` management interface, and the existing
 node agent intentionally has `allow_exec=false`. Root cause: manual dashboard
@@ -24,7 +24,7 @@ server `f21b7a0` adds runtime-config fallback for exec-backed manual probes and
 removes the signed-manifest bypass; server `1b80d79` preserves existing read-only
 inventory when a manual probe fails because exec is disabled; node-agent
 `b7b9cdb` adds native read-only runtime-config discovery fallback for future
-agent rollouts. The live `openjobs-dmit-4` node was repaired without reinstalling
+agent rollouts. The live `workshop-door-4` node was repaired without reinstalling
 `lattice-agent`: a read-only sidecar timer reports the existing `/etc/sing-box`
 runtime config every 30 seconds and the control plane now shows 13 discovered
 VLESS REALITY lines for that node.
@@ -34,11 +34,11 @@ implemented and deployed in SDK `v0.2.8`, node-agent `2117382`, server
 `c0a7abd`, and dashboard `3fb7773`. The read-only discovery path now parses split
 `config.json` + `conf/*.json` runtime config sets, including route rules, and
 surfaces safe line metadata: `listen_host`, `outbound_ref`, `user_count`,
-`user_known`, and `_lattice` string labels. The live `openjobs-dmit-4` sidecar
-helper was updated in place without reinstalling `lattice-agent`; gomami-hkg
-verification shows `node_gdawc2fnz6mhfath` / `openjobs-dmit-4` with 13 lines and
+`user_known`, and `_lattice` string labels. The live `workshop-door-4` sidecar
+helper was updated in place without reinstalling `lattice-agent`; gate-hkg
+verification shows `node_samplei2samplei2` / `workshop-door-4` with 13 lines and
 the first runtime-config line carrying `listen_host="::"`,
-`outbound_ref="[openjobs]-qqpw-vds1-vless"`, `user_count=1`, and
+`outbound_ref="[workshop]-queue-vds1-vless"`, `user_count=1`, and
 `user_known=true` through both `/api/proxy/discovered` and the signed
 `latticenet.vpn-core/lines:list` gateway.
 
@@ -49,7 +49,7 @@ accepts optional cumulative `line_user_bytes` (`line_hash_id -> proxy_user_id ->
 bytes`); node-agent file/http snapshot sources normalize it and derive
 `user_bytes` when needed; server ingestion filters to known lines + eligible
 users; `latticenet.vpn-core/usage:query` emits rows with `line_hash_id` and
-`per_line=true` when such data exists. gomami-hkg is deployed and healthy, but
+`per_line=true` when such data exists. gate-hkg is deployed and healthy, but
 the live nodes currently have no configured sing-box stats source, so production
 usage still correctly reports `per_line=false` and empty rows until a node-side
 stats adapter/source is configured. Remaining follow-ups: runtime stats source

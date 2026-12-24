@@ -410,7 +410,7 @@ PRODUCT-VISION).
   older").
 - Tests: `-race`; store eviction; path-validation table; ingest auth/cross-node
   rejection; agent rotation + checkpoint resume; query filter + pagination.
-- **Exit bar:** operator adds `/var/log/nginx/error.log` on `gmami-jp1`, the
+- **Exit bar:** operator adds `/var/log/nginx/error.log` on `gate-jp1`, the
   agent ships new lines, operator queries by node+substring+time window from the
   dashboard; a 100 MB/day source stays bounded by the byte cap; restart of agent
   resumes without dup/loss beyond one batch; zero growth of `state.json`.

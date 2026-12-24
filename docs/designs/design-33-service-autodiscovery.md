@@ -6,25 +6,25 @@ Reference: `lattice-sdk/model/model.go` (`HostFacts`, `Node`), `lattice-node-age
 
 ## Summary
 
-Lattice already discovers host hardware (`HostFacts`, design 04), firewall truth (`GuardNodeReality`), and `sing-box` configuration plus liveness (`singboxdiscover`, `singboxlive`, design 19). Everything else running on a managed host is invisible to the control plane. In production on 2026-11-24, the fleet runs Docker containers (`nezha-dashboard`, `vaultwarden`), reverse proxies and static sites (`nginx` serving `bark.roobli.org`, `nezha.roobli.org`, `lattice.roobli.org`, and the `lichenfolio.com` self-steal sites; `caddy` serving `git.roobli.org`), notification and infrastructure daemons (`bark-server`, `forgejo`, `frps`, `realm`, `dnsproxy`, `unbound`, `tailscaled`), and control-plane liveness components (`lattice-witness`, `lattice-server`, `lattice-probe`). None of those appear in the console, and retiring `sing-box` on pure-management nodes (`cd-hs-sh`, `gomami-jpn-pulse-nano`, `DMIT-pro-malibu`) immediately turned all three nodes `degraded` because design 19 treats `sing-box` as the only first-class service liveness signal.
+Lattice already discovers host hardware (`HostFacts`, design 04), firewall truth (`GuardNodeReality`), and `sing-box` configuration plus liveness (`singboxdiscover`, `singboxlive`, design 19). Everything else running on a managed host is invisible to the control plane. In production on 2026-11-24, the fleet runs Docker containers (`nezha-dashboard`, `vaultwarden`), reverse proxies and static sites (`nginx` serving `bark.example.org`, `nezha.example.org`, `lattice.example.org`, and the `example.com` self-steal sites; `caddy` serving `git.example.org`), notification and infrastructure daemons (`bark-server`, `forgejo`, `frps`, `realm`, `dnsproxy`, `unbound`, `tailscaled`), and control-plane liveness components (`lattice-witness`, `lattice-server`, `lattice-probe`). None of those appear in the console, and retiring `sing-box` on pure-management nodes (`cd-hs-sh`, `gate-jpn-light-nano`, `DOOR-pro-harbor`) immediately turned all three nodes `degraded` because design 19 treats `sing-box` as the only first-class service liveness signal.
 
 This design adds a read-only, zero-intrusion service and workload discovery pipeline (`internal/servicediscover`) inside `lattice-node-agent`, a compact delta-reported inventory model in `lattice-sdk`, server-side ingestion and query endpoints in `lattice-server`, and a per-node plus fleet-wide Services surface in `lattice-dashboard`.
 
 Four architectural rules keep the design small, trustworthy, and safe:
 
 1. **Observe the live kernel and supervisor first; never require workload changes.** Discovery reads `/proc` plus `ss`, `systemctl`, Docker Engine local UNIX socket (read-only `GET /containers/json`), and passive config parsers for `nginx`, `caddy`, `realm`, `frps`, and TLS certificate metadata. Workloads do not need SDKs, sidecars, or restart hooks to be discovered.
-2. **Separate observed reality from optional declared metadata.** A host or container may carry an optional drop-in file (`/etc/lattice/services.d/*.json`) or Docker labels (`org.latticenet.service.*`) to attach human intent (`owner`, `workload_group`, `repo`, `health_url`, `criticality`), such as tagging `notes.lichenfolio.com` as part of the `lichenfolio.com` site group. Declared entries never overwrite observed state; when a declared service is absent from observed sockets/units, the control plane flags drift instead of inventing a healthy service.
-3. **Correlate reverse proxies, containers, and local backends into edges.** Instead of listing `nginx`, `docker-proxy:8008`, and `sing-box:443` as disconnected rows, a deterministic local linker matches `proxy_pass` and `sing-box` REALITY handshake targets against local listeners, surfacing end-to-end chains such as `nginx:443 (nezha.roobli.org) -> 127.0.0.1:8008 (docker:nezha-dashboard)` and `sing-box:443 (notes.lichenfolio.com) -> nginx 127.0.0.1:8443 (/var/www/site-notes)`.
+2. **Separate observed reality from optional declared metadata.** A host or container may carry an optional drop-in file (`/etc/lattice/services.d/*.json`) or Docker labels (`org.latticenet.service.*`) to attach human intent (`owner`, `workload_group`, `repo`, `health_url`, `criticality`), such as tagging `notes.example.com` as part of the `example.com` site group. Declared entries never overwrite observed state; when a declared service is absent from observed sockets/units, the control plane flags drift instead of inventing a healthy service.
+3. **Correlate reverse proxies, containers, and local backends into edges.** Instead of listing `nginx`, `docker-proxy:8008`, and `sing-box:443` as disconnected rows, a deterministic local linker matches `proxy_pass` and `sing-box` REALITY handshake targets against local listeners, surfacing end-to-end chains such as `nginx:443 (nezha.example.org) -> 127.0.0.1:8008 (docker:nezha-dashboard)` and `sing-box:443 (notes.example.com) -> nginx 127.0.0.1:8443 (/var/www/site-notes)`.
 4. **Never leak secrets, never degrade on unconfigured services, and stay quiet on the wire.** Config parsers extract only structural fields (listen address, server name, upstream host/port, webroot, cert subject/not_after/sha256) and never ship raw config text, passwords, tokens, or private keys. Snapshots carry a canonical SHA-256 `snapshot_hash`; the agent only POSTs a full snapshot when the hash changes or after a 30-minute resync window.
 
 ## Problem statement and fleet evidence
 
 The 2026-11-24 fleet audit across 33 registered nodes exposed four concrete blind spots:
 
-- **Invisible core infrastructure**: `gomami-jpn-pulse-nano` runs `nginx` (`bark.roobli.org`, `nezha.roobli.org`), `bark-server` (`127.0.0.1:7001`), Docker `nezha-dashboard` (`127.0.0.1:8008`), `frps` (`3999/4000`), and `lattice-witness` (the dead-man switch watching `lattice-ready.roobli.org`), yet Lattice only showed `sing-box`. `aws-lightsail-forgejo` runs `caddy` + `forgejo` (`git.roobli.org`) and showed zero services. `DMIT-pro-malibu` runs two `dnsproxy` DoH/DoT units (`2053`, `2096`, `8443`) and `realm` (`3433 -> aaitr-att:3434`).
-- **Invisible web and business workloads**: `DMIT-eb-wee`, `Akkocloud-UK`, and `LegendVPS-SG-EVO` now host Let's Encrypt TLS 1.3 static sites under `lichenfolio.com` behind `sing-box:443` self-steal handshakes (`127.0.0.1:8443`), and future hosts will run additional web applications and APIs. Operators had to track webroots, domains, and certificate expiry dates by hand in vault markdown files.
-- **Stale and forgotten services escape notice**: `DMIT-eb-wee` and `DMIT-pro-malibu` had idle `frps` daemons (zero clients, exposed on ports `7000/7443/7500/7780`) and an abandoned `croc relay` process (`9009-9013`) running for months while scanners probed them daily.
-- **Single-service liveness creates false degradations**: Design 19 only probes `sing-box.service`. When `sing-box` was retired on `cd-hs-sh`, `pulse-nano`, and `pro-malibu`, all three nodes turned `degraded` until `LATTICE_SINGBOX_DISCOVER` was manually flipped to `0`. Meanwhile, if `bark-server`, `lattice-witness`, `forgejo`, `dnsproxy`, or `nginx` dies today, `node_status.go` still reports `online`.
+- **Invisible core infrastructure**: `gate-jpn-light-nano` runs `nginx` (`bark.example.org`, `nezha.example.org`), `bark-server` (`127.0.0.1:7001`), Docker `nezha-dashboard` (`127.0.0.1:8008`), `frps` (`3999/4000`), and `lattice-witness` (the dead-man switch watching `lattice-ready.example.org`), yet Lattice only showed `sing-box`. `aws-lightsail-forgejo` runs `caddy` + `forgejo` (`git.example.org`) and showed zero services. `DOOR-pro-harbor` runs two `dnsproxy` DoH/DoT units (`2053`, `2096`, `8443`) and `realm` (`3433 -> cache-dsl:3434`).
+- **Invisible web and business workloads**: `DOOR-lb-two`, `Depot-UK`, and `OriginVPS-SG-EVO` now host Let's Encrypt TLS 1.3 static sites under `example.com` behind `sing-box:443` self-steal handshakes (`127.0.0.1:8443`), and future hosts will run additional web applications and APIs. Operators had to track webroots, domains, and certificate expiry dates by hand in vault markdown files.
+- **Stale and forgotten services escape notice**: `DOOR-lb-two` and `DOOR-pro-harbor` had idle `frps` daemons (zero clients, exposed on ports `7000/7443/7500/7780`) and an abandoned `croc relay` process (`9009-9013`) running for months while scanners probed them daily.
+- **Single-service liveness creates false degradations**: Design 19 only probes `sing-box.service`. When `sing-box` was retired on `cd-hs-sh`, `light-nano`, and `pro-harbor`, all three nodes turned `degraded` until `LATTICE_SINGBOX_DISCOVER` was manually flipped to `0`. Meanwhile, if `bark-server`, `lattice-witness`, `forgejo`, `dnsproxy`, or `nginx` dies today, `node_status.go` still reports `online`.
 
 ## Goals and non-goals
 
@@ -108,17 +108,17 @@ Every collector lives under `lattice-node-agent/internal/servicediscover/` and a
    - **nginx**: If `nginx` is running, reads `/etc/nginx/nginx.conf` and its `include` glob files directly in Go (or invokes `nginx -T` only as a bounded fallback if includes use dynamic paths). Extracts per `server {}` block: `listen` addresses/ports, `server_name[]`, `root` path, `ssl_certificate` path, and `location -> proxy_pass` target URLs (host + port only, stripping any embedded credentials or query strings).
    - **caddy**: If `caddy` is running, checks the local admin API `http://127.0.0.1:2019/config/` (only if bound to loopback, 1s timeout) or parses `/etc/caddy/Caddyfile` to extract site hostnames, `reverse_proxy` upstream targets, and `root` directives.
    - This automatically discovers:
-     - `bark.roobli.org` -> `127.0.0.1:7001` (`bark-server`) on `pulse-nano`
-     - `nezha.roobli.org` -> `127.0.0.1:8008` (`docker:nezha-dashboard`) on `pulse-nano`
-     - `git.roobli.org` -> `127.0.0.1:3000` (`forgejo`) on `aws-lightsail-forgejo`
-     - `lattice.roobli.org` & `lattice-ready.roobli.org` -> `127.0.0.1:8088` (`docker:lattice-server`) on `lcp`
-     - `notes.lichenfolio.com`, `archive.lichenfolio.com`, `atlas.lichenfolio.com` on `127.0.0.1:8443` with their `/var/www/site-*` webroots on `eb-wee`, `akkocloud-uk`, and `legend-sg`!
+     - `bark.example.org` -> `127.0.0.1:7001` (`bark-server`) on `light-nano`
+     - `nezha.example.org` -> `127.0.0.1:8008` (`docker:nezha-dashboard`) on `light-nano`
+     - `git.example.org` -> `127.0.0.1:3000` (`forgejo`) on `aws-lightsail-forgejo`
+     - `lattice.example.org` & `lattice-ready.example.org` -> `127.0.0.1:8088` (`docker:lattice-server`) on `lcp`
+     - `notes.example.com`, `archive.example.com`, `atlas.example.com` on `127.0.0.1:8443` with their `/var/www/site-*` webroots on `lb-two`, `depot-uk`, and `origin-sg`!
 
 5. **Forwarder and tunnel collector (`forwarders.go`)**:
    - **realm**: Parses `/etc/realm/*.toml` and `/opt/realm/*.toml` to extract `[[endpoints]]` (`listen`, `remote`, `use_udp`) without exposing anything else.
    - **frps**: Parses the `-c <path>` TOML/INI file from the `frps` cmdline to extract `bindPort`, `vhostHTTPPort`, `vhostHTTPSPort`, `webServer.port`, and `allowPorts`, explicitly discarding `auth.token` and `webServer.password`.
    - **dnsproxy**: Parses systemd `ExecStart` flags (`-l`, `-p`, `--https-port`, `--tls-port`, `--tls-crt`) to capture DoH/DoT ports and certificate paths without leaking upstream auth tokens.
-   - **sing-box / xray**: Reads only inbound `type`, `listen_port`, `tls.server_name`, `tls.certificate_path`, and `tls.reality.handshake.{server,server_port}` (never UUIDs, passwords, or private keys) so `servicediscover` can draw the `sing-box:443 -> nginx:8443 (notes.lichenfolio.com)` self-steal link.
+   - **sing-box / xray**: Reads only inbound `type`, `listen_port`, `tls.server_name`, `tls.certificate_path`, and `tls.reality.handshake.{server,server_port}` (never UUIDs, passwords, or private keys) so `servicediscover` can draw the `sing-box:443 -> nginx:8443 (notes.example.com)` self-steal link.
 
 6. **TLS certificate inspector (`certs.go`)**:
    - Deduplicates every certificate path referenced by `nginx`, `caddy`, `dnsproxy`, and `sing-box` (plus `/etc/letsencrypt/live/*/cert.pem` if referenced), parses the leaf `x509.Certificate` in pure Go (`crypto/x509`), and records:
@@ -145,7 +145,7 @@ Each raw process, unit, container, or vhost is collapsed into a canonical `model
 | `forgejo` | `git` | unit `forgejo*` or image `*forgejo*` | listen addr/port, SSH port |
 | `nginx` | `web-proxy` | unit `nginx*` or exe `nginx` | vhost list (`domains`, `webroot`, `upstreams`, `cert`) |
 | `caddy` | `web-proxy` | unit `caddy*` or exe `caddy` | site list (`domains`, `webroot`, `upstreams`) |
-| `static-site` | `workload` | emitted per nginx/caddy vhost with `root` and no `proxy_pass` (e.g. `notes.lichenfolio.com`) | `fqdn`, `webroot`, `cert_not_after`, `front_proxy` |
+| `static-site` | `workload` | emitted per nginx/caddy vhost with `root` and no `proxy_pass` (e.g. `notes.example.com`) | `fqdn`, `webroot`, `cert_not_after`, `front_proxy` |
 | `frps` | `tunnel` | unit `frps*` or exe `frps` | bind/vhost ports, active TCP client count from `ss` |
 | `realm` | `relay` | unit `realm*` or `lattice-relay*` | endpoint count, `listen -> remote` edge list |
 | `dnsproxy` | `dns` | unit `dnsproxy*` or exe `dnsproxy` | DoH/DoT/UDP ports, cert path |
@@ -158,37 +158,37 @@ Each raw process, unit, container, or vhost is collapsed into a canonical `model
 | `unmanaged-listener` | `unknown` | listening process outside systemd/docker (e.g. stray `croc relay` in `tmux`) | process name, PID, listen ports, `advisory: "unmanaged"` |
 
 **Automatic idle / anomaly advisories (purely informational, never auto-degrade)**:
-- `unmanaged-listener`: catches forgotten tmux/nohup listeners (like `croc relay` on `eb-wee` or `cd-hs-sh`).
+- `unmanaged-listener`: catches forgotten tmux/nohup listeners (like `croc relay` on `lb-two` or `cd-hs-sh`).
 - `idle-tunnel`: `frps` running with public `bindPort`/`webServer` open and 0 established client sockets across consecutive scans.
 - `cert-expiring`: any discovered TLS cert with `not_after - now < 21d` (feeds design 22's expiry surface).
 - `public-internal-service`: known loopback-only services (`bark-server`, `nezha-dashboard`, `forgejo` HTTP, `frps` dashboard `7500`) bound on `0.0.0.0` / `::`.
 
 **Local edge linker (`linker.go`)**:
 Produces `ServiceEdge` records connecting services on the same host (and optionally to external `host:port` targets):
-- `nginx` vhost `proxy_pass http://127.0.0.1:8008` matches `docker-proxy` bound on `127.0.0.1:8008` -> edge `nginx(nezha.roobli.org) --reverse_proxy--> nezha-dashboard`.
-- `sing-box` inbound `:443` with `reality.handshake = 127.0.0.1:8443` and `server_name = notes.lichenfolio.com` matches `nginx` vhost on `127.0.0.1:8443` -> edge `sing-box(:443) --reality_fallback--> static-site(notes.lichenfolio.com)`.
-- `realm` endpoint `0.0.0.0:34100 -> 163.53.55.241:17890` -> edge `realm(:34100) --tcp_forward--> external(163.53.55.241:17890)` (which `lattice-server` can resolve to node `node_nwnkg35v7dg5uxgq` on the fleet topology map!).
+- `nginx` vhost `proxy_pass http://127.0.0.1:8008` matches `docker-proxy` bound on `127.0.0.1:8008` -> edge `nginx(nezha.example.org) --reverse_proxy--> nezha-dashboard`.
+- `sing-box` inbound `:443` with `reality.handshake = 127.0.0.1:8443` and `server_name = notes.example.com` matches `nginx` vhost on `127.0.0.1:8443` -> edge `sing-box(:443) --reality_fallback--> static-site(notes.example.com)`.
+- `realm` endpoint `0.0.0.0:34100 -> 192.0.2.118:17890` -> edge `realm(:34100) --tcp_forward--> external(192.0.2.118:17890)` (which `lattice-server` can resolve to node `node_sampleg2sampleg2` on the fleet topology map!).
 
 ### Layer 3: optional declarative overlay (for business workloads)
 
-For future business workloads (such as a multi-service `lichenfolio.com` rollout, a Python API, or a Go worker) where process names alone do not convey business meaning, operators or deploy scripts may drop a small JSON file into `/etc/lattice/services.d/<slug>.json` (mode `0644`, max 16 KiB per file, max 64 files) or attach Docker labels:
+For future business workloads (such as a multi-service `example.com` rollout, a Python API, or a Go worker) where process names alone do not convey business meaning, operators or deploy scripts may drop a small JSON file into `/etc/lattice/services.d/<slug>.json` (mode `0644`, max 16 KiB per file, max 64 files) or attach Docker labels:
 
 ```json
 {
   "schema": "lattice.service-manifest.v1",
-  "id": "lichenfolio-notes",
+  "id": "site-notes",
   "display_name": "Lichen Folio Field Notes",
-  "workload_group": "lichenfolio.com",
+  "workload_group": "example.com",
   "owner": "cdcd",
-  "repo": "https://git.roobli.org/lichenfolio.com/sites",
+  "repo": "https://git.example.org/example.com/sites",
   "critical": false,
   "match": {
     "kind": "static-site",
-    "domain": "notes.lichenfolio.com"
+    "domain": "notes.example.com"
   },
   "health": {
     "type": "https",
-    "target": "https://notes.lichenfolio.com/",
+    "target": "https://notes.example.com/",
     "expect_status": 200
   }
 }
@@ -199,7 +199,7 @@ Or on a Docker container:
 ```yaml
 labels:
   org.latticenet.service.id: "nezha-dashboard"
-  org.latticenet.service.group: "roobli-ops"
+  org.latticenet.service.group: "example-ops"
   org.latticenet.service.critical: "true"
 ```
 
@@ -223,7 +223,7 @@ type ServiceSnapshot struct {
 }
 
 type DiscoveredService struct {
-	ID            string            `json:"id"`             // stable deterministic key, e.g. "docker:nezha-dashboard", "site:notes.lichenfolio.com"
+	ID            string            `json:"id"`             // stable deterministic key, e.g. "docker:nezha-dashboard", "site:notes.example.com"
 	Kind          string            `json:"kind"`           // canonical kind from signature table
 	Category      string            `json:"category"`       // control-plane|monitoring|notification|web-proxy|workload|tunnel|relay|dns|proxy|mesh|security|unknown
 	Runtime       string            `json:"runtime"`        // systemd|docker|vhost|process|declared_only
@@ -284,7 +284,7 @@ type DiscoveredCert struct {
 
 - Persists one `ServiceSnapshot` per node inside `state-hot.db` (bbolt bucket `node_services`, keyed by `node_id`), avoiding bloating `state.json` or triggering whole-file JSON rewrites (honoring the cross-cutting dependency rule in `designs/README.md`).
 - Server-side size caps: max 128 services, 256 edges, 64 certs, and 256 KiB JSON payload per node; reject oversized payloads with `413` and audit log.
-- Cross-node resolution at read time: for `ServiceEdge` entries with `ToAddress` matching another registered node's public IP (or DDNS host), `lattice-server` enriches the view with `to_node_id` and `to_node_name` so `cd-hs-sh realm:34100 -> mkcloud:17890` and `eb-wee realm:3433 -> aaitr-att:3434` link automatically in the topology view.
+- Cross-node resolution at read time: for `ServiceEdge` entries with `ToAddress` matching another registered node's public IP (or DDNS host), `lattice-server` enriches the view with `to_node_id` and `to_node_name` so `cd-hs-sh realm:34100 -> portal:17890` and `lb-two realm:3433 -> cache-dsl:3434` link automatically in the topology view.
 
 ### HTTP API (`lattice-server`)
 
@@ -304,10 +304,10 @@ type DiscoveredCert struct {
 2. **Design 22 expiry surface**:
    - `DiscoveredCert.NotAfter` joins machine renewals and token expiry in the operator's "what runs out" surface, with built-in 21-day warning and 7-day urgent thresholds pushed via `internal/notify`.
 3. **Design 32 monitoring checks & Fleet mesh**:
-   - When adding a TCP/HTTPS check or expanding Fleet mesh for a node that has no `sing-box` inbound (like `pulse-nano`, `pro-malibu`, or `aws-lightsail-forgejo`), the check target resolver can suggest discovered public endpoints (`nginx:443`, `caddy:443`, `dnsproxy:2096`) instead of failing or sticking to an obsolete proxy port.
+   - When adding a TCP/HTTPS check or expanding Fleet mesh for a node that has no `sing-box` inbound (like `light-nano`, `pro-harbor`, or `aws-lightsail-forgejo`), the check target resolver can suggest discovered public endpoints (`nginx:443`, `caddy:443`, `dnsproxy:2096`) instead of failing or sticking to an obsolete proxy port.
 4. **Console UI (design 23 chassis)**:
-   - **Node sheet**: Adds a **Services** section showing running workloads grouped by category, listening exposure pills (`public` / `tailnet` / `loopback`), resolved local chain arrows (`sing-box:443 -> nginx:8443 notes.lichenfolio.com`), and cert expiry badges.
-   - **Fleet Services view**: Single searchable table across all nodes with filters by category (`control-plane`, `web-proxy`, `workload`, `monitoring`, `tunnel`, `dns`, `proxy`), `workload_group` (e.g. `lichenfolio.com`), and `advisory`.
+   - **Node sheet**: Adds a **Services** section showing running workloads grouped by category, listening exposure pills (`public` / `tailnet` / `loopback`), resolved local chain arrows (`sing-box:443 -> nginx:8443 notes.example.com`), and cert expiry badges.
+   - **Fleet Services view**: Single searchable table across all nodes with filters by category (`control-plane`, `web-proxy`, `workload`, `monitoring`, `tunnel`, `dns`, `proxy`), `workload_group` (e.g. `example.com`), and `advisory`.
 
 ## Security, privacy, and failure modes
 
@@ -320,9 +320,9 @@ type DiscoveredCert struct {
 
 | Slice | Scope | Acceptance criterion |
 |---|---|---|
-| **S1: SDK + Agent collector** | `lattice-sdk/model/services.go`, `lattice-node-agent/internal/servicediscover/` (`sockets`, `systemd`, `docker`, `web`, `forwarders`, `certs`, `linker`, `manifest`), delta hash + `POST /api/agent/services` | Unit tests cover fixtures from `pulse-nano`, `pro-malibu`, `eb-wee`, `cd-hs-sh`, and `aws-lightsail-forgejo`; `go test ./...` passes; dry-run CLI flag `-print-services` prints accurate redacted JSON on Linux |
-| **S2: Server ingestion, bbolt store & API** | `state-hot.db` `node_services` bucket, `POST /api/agent/services`, `GET /api/services`, `/api/nodes/{id}/services`, `/api/services/certs`, `/api/services/drift`, cross-node `realm` target resolution | Server unit/HTTP tests verify validation, size caps, auth scopes, and cross-node edge linking; canary rollout on 3 nodes (`pulse-nano`, `eb-wee`, `aws-lightsail-forgejo`) shows all expected workloads |
-| **S3: Console Services UI & Node sheet** | Design-23 compliant Fleet Services page + Node detail Services tab + cert expiry table + advisory badges | Dashboard build + browser check confirms `nezha-dashboard`, `bark-server`, `forgejo`, `caddy`, `nginx`, `frps`, `lattice-witness`, and `lichenfolio.com` sites render accurately with zero console errors |
+| **S1: SDK + Agent collector** | `lattice-sdk/model/services.go`, `lattice-node-agent/internal/servicediscover/` (`sockets`, `systemd`, `docker`, `web`, `forwarders`, `certs`, `linker`, `manifest`), delta hash + `POST /api/agent/services` | Unit tests cover fixtures from `light-nano`, `pro-harbor`, `lb-two`, `cd-hs-sh`, and `aws-lightsail-forgejo`; `go test ./...` passes; dry-run CLI flag `-print-services` prints accurate redacted JSON on Linux |
+| **S2: Server ingestion, bbolt store & API** | `state-hot.db` `node_services` bucket, `POST /api/agent/services`, `GET /api/services`, `/api/nodes/{id}/services`, `/api/services/certs`, `/api/services/drift`, cross-node `realm` target resolution | Server unit/HTTP tests verify validation, size caps, auth scopes, and cross-node edge linking; canary rollout on 3 nodes (`light-nano`, `lb-two`, `aws-lightsail-forgejo`) shows all expected workloads |
+| **S3: Console Services UI & Node sheet** | Design-23 compliant Fleet Services page + Node detail Services tab + cert expiry table + advisory badges | Dashboard build + browser check confirms `nezha-dashboard`, `bark-server`, `forgejo`, `caddy`, `nginx`, `frps`, `lattice-witness`, and `example.com` sites render accurately with zero console errors |
 | **S4: Lifecycle & monitoring hooks** | Design 22 cert-expiry notifications, opt-in `declared.critical` degradation in `node_status.go`, `singboxlive` retired-proxy fix, Design 32 check target suggestions | Simulated cert <21d triggers one deduplicated notification; intentionally retired `sing-box` with empty `conf/` no longer marks a node `degraded` |
 
 ## File-by-file checklist (implementation map)

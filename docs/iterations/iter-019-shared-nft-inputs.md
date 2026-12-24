@@ -69,7 +69,7 @@ firewall source of truth.
   canonical state.
 
 All checks above passed during the iteration. The smoke result confirmed:
-`saved=gmami-jp1:ens3:10.66.0.0/24:53`, `plan_contains_udp=True`,
+`saved=gate-jp1:ens3:10.66.0.0/24:53`, `plan_contains_udp=True`,
 `plan_contains_cidr=True`, `plugin=nft`, `status=pending`.
 
 ## Review Focus

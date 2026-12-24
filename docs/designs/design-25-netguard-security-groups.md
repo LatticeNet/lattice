@@ -237,8 +237,8 @@ At 1440:
 
 ```
 +----------------------------------------------------------------------------------------------+
-| < Fleet    VIRCS-ATT-VDS                          [managed] [in sync]     [ Review & plan ]   |
-| node_ob46mh4ltshdpkhc · 203.0.113.9 · nft 1.0.6 · observed 08:49:05, 3m ago                   |
+| < Fleet    STORE-DSL-VDS                          [managed] [in sync]     [ Review & plan ]   |
+| node_samplea2samplea2 · 203.0.113.9 · nft 1.0.6 · observed 08:49:05, 3m ago                   |
 +----------------------------------------------------------------------------------------------+
 | Default policy: drop every inbound packet no rule below accepts.                               |
 | Always accepted first, not editable: established/related · loopback · icmp and icmpv6 control. |
@@ -320,7 +320,7 @@ Response:
 ```json
 {
   "proposal": {
-    "node_id": "node_ob46mh4ltshdpkhc",
+    "node_id": "node_samplea2samplea2",
     "observed_at": "2026-08-19T08:49:05.630450121Z",
     "snapshot_status": "fresh",
     "sources": {
@@ -445,9 +445,9 @@ Step one is the two correctness fixes with no feature attached: the first-match 
 
 Step two is the model and API, still with no node managed. Risk is a decode regression on the 24 stored bindings and 9 groups; caught by reading `overview` and `review` for every node after deploy and comparing the rendered ruleset SHA against the pre-deploy value for each. Any change is a bug, because additive fields cannot alter a compiled ruleset.
 
-Step three is the canary, VIRCS-ATT-VDS. Bring in its discovered rules, review, dry run, plan, approve, apply, with an operator on a second shell that is not going through the port being changed. Confirm the applied hash matches and the drift pill reads in sync. What could go wrong is the lockout the whole lint exists to prevent; caught by the pre-plan block, and if it is missed, by the 60 second watchdog, and if that is missed, by the second shell. Do not proceed until the node has survived a reboot with the table intact.
+Step three is the canary, STORE-DSL-VDS. Bring in its discovered rules, review, dry run, plan, approve, apply, with an operator on a second shell that is not going through the port being changed. Confirm the applied hash matches and the drift pill reads in sync. What could go wrong is the lockout the whole lint exists to prevent; caught by the pre-plan block, and if it is missed, by the 60 second watchdog, and if that is missed, by the second shell. Do not proceed until the node has survived a reboot with the table intact.
 
-Step four is Aaitr-Frontier-VDS, chosen because it runs nftables 1.0.6. This is the step that proves the grammar, so the dry run output is read in full rather than checked for exit zero. What could go wrong is a construct that 1.0.7 parses and 1.0.6 does not, which is exactly the `destroy table` failure the renderer already works around (nft.go:87-92); caught by `nft -c -f` before anything is committed.
+Step four is Cache-Fiber-VDS, chosen because it runs nftables 1.0.6. This is the step that proves the grammar, so the dry run output is read in full rather than checked for exit zero. What could go wrong is a construct that 1.0.7 parses and 1.0.6 does not, which is exactly the `destroy table` failure the renderer already works around (nft.go:87-92); caught by `nft -c -f` before anything is committed.
 
 Step five is batches of five, ordered by how little the node matters, with a full working day between batches and the exposure lens checked for new unexplained ports after each. Nodes with a live SSH Guard profile go last, and only after the knock-gate findings from 5.2 have fired at least once in anger on a test profile, because that is the interaction with no independent second check behind it.
 
@@ -464,6 +464,6 @@ Step five is batches of five, ordered by how little the node matters, with a ful
 7. **One new API method,** `GET /api/netguard/propose?node_id=` plus plugin method `propose` (read, `netguard:read`), returning rules tagged `new|present|changed|vanished` with evidence. Bring-in is client-side composition through the existing `upsert_binding`, which inherits validation, optimistic concurrency, audit, and automatic plan invalidation for free.
 8. **`review` gains `precedence` and `shadowed`** so the UI prints the layer strip and "the node rule wins" from the server's own ordering walk rather than reimplementing `Compile` in TypeScript. Everything else is unchanged.
 9. **Vanished listeners are never auto-removed** — only surfaced with a one-click disable. Every proposed rule is `allow` from `any`, so bring-in can only widen; the panel prints the count of ports it would open to the internet, reusing `computeExposure`/`isPublicCidr`.
-10. **Rollout:** lint+compiler fixes with nothing managed → model/API with SHA-diff verification on all 33 nodes → VIRCS-ATT-VDS canary with a second shell → Aaitr-Frontier-VDS for the 1.0.6 grammar (`destroy table` is the known 1.0.7-only trap) → batches of five, SSH Guard nodes last. Migration is a no-op: the 24 observe-only bindings and 9 fleet groups decode unchanged, absent `origin` reads as manual.
+10. **Rollout:** lint+compiler fixes with nothing managed → model/API with SHA-diff verification on all 33 nodes → STORE-DSL-VDS canary with a second shell → Cache-Fiber-VDS for the 1.0.6 grammar (`destroy table` is the known 1.0.7-only trap) → batches of five, SSH Guard nodes last. Migration is a no-op: the 24 observe-only bindings and 9 fleet groups decode unchanged, absent `origin` reads as manual.
 
 **Strongest case against, and resolution:** per-node sprawl defeating fleet groups (resolved by making the layer boundary visible, offering "attach group X" when a proposal matches an existing group, and counting node rules on the fleet table — explicitly *not* by auto-promoting patterns into groups); and denies interacting with the knock gate plus the deny-blind lint (resolved by shipping items 4 and 5 before any deny is authorable).

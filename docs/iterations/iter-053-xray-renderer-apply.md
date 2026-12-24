@@ -68,11 +68,11 @@ until the true API transport is pinned in a separate ADR.
 From `lattice-server`:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-server \
 go test ./...
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-server \
 go vet ./...
 ```

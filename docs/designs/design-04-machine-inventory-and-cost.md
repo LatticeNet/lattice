@@ -21,7 +21,7 @@ Give the operator a single fleet view that answers, per machine:
 2. *Where did it come from and what does it cost?* — cloud vendor, a console/connection link, a location/detail link, price + currency, renewal cycle (monthly/quarterly/semiannual/annual/custom-days), and the **next renewal date**. **Operator-entered.**
 3. *When do I need to act?* — fire renewal-reminder notifications N days before the next renewal date (configurable), through the existing notify channels (Telegram/Bark/Discord/webhook), and let the operator mark a cycle "renewed" so the date rolls forward.
 
-This directly serves the operator's stated needs: per-machine vendor/cost/renewal tracking with reminders, node naming like `gmami-jp1`, and a richer fleet/map surface (the map itself is Design-05 territory; this design supplies the **facts** the map renders).
+This directly serves the operator's stated needs: per-machine vendor/cost/renewal tracking with reminders, node naming like `gate-jp1`, and a richer fleet/map surface (the map itself is Design-05 territory; this design supplies the **facts** the map renders).
 
 ### Non-goals for v1 (explicit)
 - **No automated billing integration / vendor API scraping.** Cost data is operator-entered. No screen-scraping cloud consoles, no provider billing APIs. (Listed as a v3+ open question only.)
@@ -118,7 +118,7 @@ type MachineProfile struct {
 	Label  string `json:"label,omitempty"`   // operator display label, defaults to node name
 
 	// Vendor / provenance
-	Vendor      string `json:"vendor,omitempty"`       // free text, e.g. "BandwagonHost", "DMIT", "Vultr"
+	Vendor      string `json:"vendor,omitempty"`       // free text, e.g. "BandwagonHost", "DOOR", "Vultr"
 	ConsoleURL  string `json:"console_url,omitempty"`  // SECRET-AT-REST: connection/console link (may embed tokens)
 	DetailURL   string `json:"detail_url,omitempty"`   // SECRET-AT-REST: machine location/detail link
 	Region      string `json:"region,omitempty"`       // free text, e.g. "JP-Tokyo"
@@ -279,8 +279,8 @@ For each `MachineProfile` where `RemindersEnabled && !NextRenewal.IsZero()`:
 
 Each fire builds a `notify.Message` and uses the **existing** fan-out goroutine (the same code path `notifyAll`/the `go func(){ ...NewDispatcher(built...).Send... }` block at server.go:2208) — no new notify code:
 ```
-Title: "Lattice renewal due in 7d: gmami-jp1"
-Body:  "gmami-jp1 (BandwagonHost, JP-Tokyo) renews 2026-07-01 — $9.90/yr. Mark renewed in the dashboard."
+Title: "Lattice renewal due in 7d: gate-jp1"
+Body:  "gate-jp1 (BandwagonHost, JP-Tokyo) renews 2026-07-01 — $9.90/yr. Mark renewed in the dashboard."
 ```
 Then record an `inventory.reminder` audit event with `{machine_id, node_id, offset_days, next_renewal}`.
 
@@ -308,7 +308,7 @@ Anchor on the existing `NextRenewal` (not `now`) so a slightly-late "renewed" cl
 - **Blast radius:** worst case a compromised node displays wrong specs in the fleet view. No privilege, no spend, no other node affected.
 
 ### Half B (cost metadata) — server-only, operator-authored
-- **Authz:** all mutations require `inventory:admin`, all reads `inventory:read`, both **per-node-scoped** via `requireNodeScope`/`rbac.Allows`. A token allowlisted to `gmami-jp1` cannot read `dmit-eb`'s cost or console link.
+- **Authz:** all mutations require `inventory:admin`, all reads `inventory:read`, both **per-node-scoped** via `requireNodeScope`/`rbac.Allows`. A token allowlisted to `gate-jp1` cannot read `door-lb`'s cost or console link.
 - **Secret handling:** `ConsoleURL`/`DetailURL` are **encrypted at rest** (§3.3), **never returned** in list/read responses (only `has_*` booleans), and only revealed through an explicit, audited `inventory:admin` `reveal` call (or omitted entirely in MVP). This mirrors the codebase's hard rule that DDNS tokens, notify config, and OIDC client secrets are never serialized back.
 - **Fail-closed:** if the master key is absent but encrypted console links exist, startup aborts (the existing `stateHasEnvelope`/`lostMasterKeyError` guard — which is exactly why §3.3 step 2 is mandatory). Unknown `renewal_cycle` → reject the write. Missing `currency` with a price → reject.
 - **The agent never receives Half B.** There is no endpoint that hands cost/console data to a node, so a fully compromised node learns nothing about billing or console URLs.
@@ -327,7 +327,7 @@ Each phase is a shippable, tested, reviewed, committed slice (per the operating 
 - Agent: `internal/hostfacts.Collect()` (hostname/os/arch/cores/mem/kernel/boot; virtualization best-effort), wire into hello+metrics. **Done iter-017.**
 - Server: host-fact ingest in hello/metrics with clamping is **done iter-017**. Store collection + crypto wiring (console/detail encrypted) + `stateHasEnvelope` extension; `server_inventory.go` with `GET/POST/update/delete/renew/reminders/run`; reminder scheduler + `evaluateReminders` + idempotency cursor; `inventory.*` audit **done iter-018**.
 - Dashboard: compact host summary in the existing node table is **done iter-017**. Dedicated **Machines** panel (node name, host facts, vendor/region, price+currency, next renewal + `days_until`, edit form, mark renewed, manual reminder run, `has_*` link badges only) **done iter-018**.
-- **Exit bar:** an operator can add cost/renewal data to `gmami-jp1`, the dashboard shows auto-detected specs, and a reminder fires through existing notify channels N days before renewal, exactly once per offset. See `iterations/iter-018-machine-profile-renewals.md`.
+- **Exit bar:** an operator can add cost/renewal data to `gate-jp1`, the dashboard shows auto-detected specs, and a reminder fires through existing notify channels N days before renewal, exactly once per offset. See `iterations/iter-018-machine-profile-renewals.md`.
 
 ### v2 — "polish + reveal + safety signals"
 - `POST /api/machines/reveal` (audited single-link decrypt). Write-only update semantics for links are already in the MVP.

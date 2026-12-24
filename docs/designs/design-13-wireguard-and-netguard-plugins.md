@@ -14,7 +14,7 @@
 > (real runners), design-09/10/11 (vpn-core plugin migration pattern),
 > `internal/network/nft.go`, `internal/netpolicy`, `internal/wireguard`,
 > the `plan → approve → apply` spine, and the 2026-07-07/08 fleet security
-> audit of `dmit-eb-wee`.
+> audit of `door-lb-two`.
 > Constraints inherited: pure Go, zero CGo, new dep ⇒ ADR, security-first,
 > fail-closed, audit everything, no plugin JS in the browser (strict CSP).
 
@@ -30,7 +30,7 @@ zero** — automatic prerequisite preparation, well-defined parsing/loading of
 existing on-box configuration, and support for as much of the WireGuard and
 nftables feature surface as practical.
 
-The motivating incident (2026-07-08, node `dmit-eb-wee`) is the requirements
+The motivating incident (2026-07-08, node `door-lb-two`) is the requirements
 spec in miniature. The dashboard baseline said `eth0 / 10.66.0.0/24` with 15
 public TCP+UDP ports; the machine actually had **no WireGuard at all**, a
 default-accept nft state, SSH tcp/22 *missing* from the baseline, ports with no
@@ -49,7 +49,7 @@ failure modes maps to a feature below.
 | D1 | Packaging | Two official signed **system plugins**: `latticenet.netguard` and `latticenet.wireguard`, following the vpn-core pattern (design-09/10/11) | Independent lifecycles, plugin-owned IA, engine stays core |
 | D2 | ADR-001 D5 compatibility | **Engine = core, providers = plugin**, reinterpreted: the safety spine (approvals, plan-hash, task dispatch, watchdog/rollback scaffolding, broker) stays CORE; WG topology + firewall authoring/rendering become plugin-owned domains | Same split that made vpn-core safe; trust base does not grow |
 | D3 | NetGuard model | Evolve `NFTInputs` + `NetPolicy` + `Group*` into **Zones + SecurityGroups + NodeBindings**; do not invent a parallel model | `NetRefGroup`/`GroupNetPolicy` already exist; migration beats reinvention |
-| D4 | Authoring ground truth | **Reality-first**: agents report listeners + `nft -j` ruleset + interfaces; the UI diffs intent vs reality and generates suggestions; drift is a first-class signal | Fixes the exact dmit-eb-wee baseline-vs-reality failure |
+| D4 | Authoring ground truth | **Reality-first**: agents report listeners + `nft -j` ruleset + interfaces; the UI diffs intent vs reality and generates suggestions; drift is a first-class signal | Fixes the exact door-lb-two baseline-vs-reality failure |
 | D5 | Blank-machine bootstrap | Server-rendered **preflight → capability facts → bootstrap plan** through the existing bounded task executor; no new agent daemons | Agent stays a generic sandboxed executor (taskexec.go) |
 | D6 | Existing-config adoption | Read-only **discovery bridges** (like `singboxdiscover`): parse `wg show all dump` + `/etc/wireguard/*.conf` + `nft -j list ruleset`; explicit operator "adopt" action, never silent takeover | Proven pattern; foreign state stays visible but unmanaged |
 | D7 | nftables coverage | Three-tier ladder: **L1** security groups (filter), **L2** advanced objects (NAT/port-forward, rate-limit, logging, forward chain), **L3** linted raw-snippet escape hatch | Graphical ceiling acknowledged; full nft power reachable without giving up review |
@@ -137,7 +137,7 @@ Known gaps this design must close (from the code audit):
 2. **No drift visibility**: `/etc/lattice/guard.nft` is never read back;
    `NFTInputs` lacks `LastPlanSHA/LastAppliedAt/LastError` (NetPolicy has them).
 3. **No reality input**: nothing reports listening sockets or the live ruleset,
-   so baselines are authored blind (the dmit-eb-wee failure).
+   so baselines are authored blind (the door-lb-two failure).
 4. **No trusted-interface concept**: guard renders only `iifname "<public>"` +
    `wg_peers4`; a Tailscale-dependent node cannot be safely guarded.
 5. **Selfcheck silently skipped** when `public_url` is unset (server.go:4992-4998).
@@ -250,7 +250,7 @@ type GuardNodeReality struct {
 
 Non-secret throughout — nothing here touches `crypto.go`.
 
-### 4.3 Reality-first authoring (D4 — the dmit-eb-wee fix)
+### 4.3 Reality-first authoring (D4 — the door-lb-two fix)
 
 New bounded discovery task (reviewed like any task, read-only script):
 `ss -tulpnH` (fallback `netstat`), `ip -j addr`, `nft -j list ruleset`,
@@ -308,7 +308,7 @@ operator-visible override where sane):
 - **Management-port lockout check**: if reality shows an sshd listener and the
   composed ingress would drop it from every non-overlay zone, the plan is
   refused with `lockout_risk: ssh` unless the operator sets
-  `accept_lockout_risk` (audited). This turns the dmit-eb-wee scenario from a
+  `accept_lockout_risk` (audited). This turns the door-lb-two scenario from a
   post-apply rollback into a pre-plan refusal.
 - Selfcheck required: plans for nodes without a configured `public_url` render
   a prominent "unverified apply" warning in the plan text and require the same
@@ -605,11 +605,11 @@ The same fact mechanism covers Tailscale today (reality-reported interface →
   the plan carries artifacts the nft script does not (G6 NAT tables).
 - **G3 — reality + drift.** `--report-guard-reality`, `/api/agent/guard-reality`,
   suggestions engine, drift badge + Review & Re-apply, binding apply-state
-  fields live. Exit: dmit-eb-wee scenario reproduced in a test fixture yields
+  fields live. Exit: door-lb-two scenario reproduced in a test fixture yields
   the exact expected suggestion set; drift flips within one poll interval.
 - **G4 — SG editor UX + zones.** Full `netguard.groups` editor, zone CRUD,
   node-detail provenance view, GuardView redirect. Exit: an operator can
-  express today's dmit-eb-wee corrected baseline entirely in the UI in one
+  express today's door-lb-two corrected baseline entirely in the UI in one
   sitting, plan shows zone accepts, apply is canary-gated.
 - **G5 — bootstrap + fleet ops.** Preflight, nft install plans, canary batch
   apply, configurable watchdog. Exit: blank Debian/Alpine VM to guarded node

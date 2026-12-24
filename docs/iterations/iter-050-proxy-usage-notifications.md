@@ -53,15 +53,15 @@ fan-out.
 From `lattice-server`:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-server \
 go test ./internal/server ./internal/store ./cmd/lattice-server
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-server \
 go test ./...
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-server \
 go test -race ./internal/server -run 'TestProxy(UsageNotifications|ExpiryNotifications|UserRejects|UsageReport)' -count=1
 ```
@@ -69,7 +69,7 @@ go test -race ./internal/server -run 'TestProxy(UsageNotifications|ExpiryNotific
 From `lattice-sdk`:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-sdk \
 go test ./...
 ```

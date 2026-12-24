@@ -36,7 +36,7 @@ install -m 0755 "lattice-agent-linux-${ARCH}" /opt/lattice/lattice-agent
 
 /opt/lattice/lattice-agent \
   -server https://lattice.example.com \
-  -node-id dmit-eb-wee \
+  -node-id door-lb-two \
   -token '<node-token>' \
   -wg-ip 10.66.0.2 \
   -allow-exec=false

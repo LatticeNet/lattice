@@ -1,12 +1,12 @@
-# Design 06 — Geo-routing `dns.roobli.org` to the nearest node
+# Design 06 — Geo-routing `dns.example.org` to the nearest node
 
 > Status: proposed (framework design + dev guide). Researched 2026-06-15.
 > **Decision (2026-06-15): build Path B — free, fully self-hosted GeoDNS.**
-> Goal: a client resolving `dns.roobli.org` (or any shared apex) is sent to the
+> Goal: a client resolving `dns.example.org` (or any shared apex) is sent to the
 > geographically **nearest healthy node**, on top of the per-node
-> `gmami-jp1.dns.roobli.org` records Design 02 already publishes via DDNS.
+> `gate-jp1.dns.example.org` records Design 02 already publishes via DDNS.
 
-This is the "CF dns.roobli.org 根据请求位置自动选择最好的节点" capability. The
+This is the "CF dns.example.org 根据请求位置自动选择最好的节点" capability. The
 research below explains why the obvious cloud answer (Cloudflare Load Balancing)
 was rejected, and specs the chosen self-hosted path that reuses Lattice's
 existing CoreDNS deployment + operator-owned `NodeGeo`.
@@ -52,7 +52,7 @@ reads, not a code dep).
 
 ## 3. Why not Cloudflare Load Balancing (the rejected paid path)
 
-CF could program `dns.roobli.org` directly: a **pool per node** (origin = node
+CF could program `dns.example.org` directly: a **pool per node** (origin = node
 IP, coordinates from `NodeGeo`), a **monitor**, and a **load balancer** on the
 apex with **proximity** steering. It is the smallest-code answer and fully
 managed. It was **rejected on cost**:
@@ -75,19 +75,19 @@ add-on, no new cost.
 ## 4. Path B architecture — delegate + render
 
 ```
-roobli.org  (CF-hosted parent zone)
-   └── dns.roobli.org   NS → ns nodes   (Lattice publishes NS + glue via the
+example.org  (CF-hosted parent zone)
+   └── dns.example.org   NS → ns nodes   (Lattice publishes NS + glue via the
                                          existing CF DNS-edit token)
                          ▼
-   Lattice DNS nodes (Design 02 CoreDNS) are authoritative for dns.roobli.org and
+   Lattice DNS nodes (Design 02 CoreDNS) are authoritative for dns.example.org and
    answer A/AAAA with the NEAREST HEALTHY participating node, by client geo.
 ```
 
 Two pieces Lattice owns:
-1. **Delegation** — publish `dns.roobli.org NS ns1.dns.roobli.org …` + glue
+1. **Delegation** — publish `dns.example.org NS ns1.dns.example.org …` + glue
    A/AAAA into the parent CF zone, reusing the `internal/ddns` Cloudflare client
    (extend `SetRecord` to NS) and the already-encrypted DNS-edit token. The
-   Lattice DNS nodes' existing `gmami-jp1.dns.roobli.org` records (Design 02
+   Lattice DNS nodes' existing `gate-jp1.dns.example.org` records (Design 02
    DDNS) double as the NS targets.
 2. **Geo answer** — the server **renders** a geo-aware CoreDNS zone for the apex
    from `GeoRouting` intent + each participating node's `NodeGeo` + live
@@ -105,7 +105,7 @@ Two pieces Lattice owns:
 type GeoRouting struct {
     ID         string   `json:"id"`
     Name       string   `json:"name"`
-    Hostname   string   `json:"hostname"`     // the geo apex, e.g. dns.roobli.org
+    Hostname   string   `json:"hostname"`     // the geo apex, e.g. dns.example.org
     NodeIDs    []string `json:"node_ids"`     // participating targets (need NodeGeo + IP)
     DNSNodeIDs []string `json:"dns_node_ids"` // authoritative DNS nodes (run Design 02 CoreDNS)
     TTL        int      `json:"ttl,omitempty"`        // default 60
@@ -195,7 +195,7 @@ apply** (plan→approve→apply) like the rest of self-host DNS. Audit
   NS-delegation publish; dashboard Geo-Routing panel (pick participating + DNS
   nodes, strategy, plan/apply, NS publish, status; warn on missing geo). **Exit
   bar:** operator sets `NodeGeo`, plans a geo zone, applies to a DNS node,
-  delegates `dns.roobli.org`, and a client in EU vs AS resolves to the nearest
+  delegates `dns.example.org`, and a client in EU vs AS resolves to the nearest
   node; a node going offline drops out on the next render.
 - **v2:** EDNS Client Subnet awareness; per-country (not just continent) views;
   latency tiebreak; automatic GeoLite2 refresh; "all nodes down" backup answer;

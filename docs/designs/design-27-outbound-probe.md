@@ -109,7 +109,7 @@ POST /v1/probe
      "cold_ms": {"min": 212, "p50": 230, "p90": 268},
      "warm_ms": {"min": 74, "p50": 78, "p90": 90}}
   ],
-  "exit": {"ip": "162.196.9.138", "loc": "US", "colo": "LAX"},
+  "exit": {"ip": "192.0.2.105", "loc": "US", "colo": "LAX"},
   "udp": {"ok": true, "rtt_ms": 80},
   "engine": {"name": "sing-box", "version": "1.13.19"},
   "took_ms": 1840

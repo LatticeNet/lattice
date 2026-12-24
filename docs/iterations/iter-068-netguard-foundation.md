@@ -56,7 +56,7 @@ mutation from the converted views.
 - `go test -race ./internal/netguard ./internal/store ./internal/rbac
   ./internal/plugin` green.
 - `go test -race -count=1 ./internal/server/...` green (includes the new
-  `server_netguard_test.go`: legacy view correctness incl. the dmit-eb-wee
+  `server_netguard_test.go`: legacy view correctness incl. the door-lb-two
   9009-9013 range-compression fixture, stored-supersedes-legacy, no-write
   assertion, version-conflict paths).
 - SDK: `go test ./...` green.

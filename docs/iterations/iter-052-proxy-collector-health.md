@@ -63,11 +63,11 @@ checked, and the latest error without trusting that error path for accounting.
 From `lattice-sdk`:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-sdk \
 go test ./...
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-sdk \
 go vet ./...
 ```
@@ -75,11 +75,11 @@ go vet ./...
 From `lattice-node-agent`:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-agent \
 go test ./...
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-agent \
 go vet ./...
 ```
@@ -87,11 +87,11 @@ go vet ./...
 From `lattice-server`:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-server \
 go test ./...
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache-server \
 go vet ./...
 ```

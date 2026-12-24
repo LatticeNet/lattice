@@ -70,15 +70,15 @@ with no token oracle beyond possession of the unguessable path token.
 Run from `lattice-server`:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go test ./internal/proxycore ./internal/server -run 'TestVLESSReality|TestProxySubscription|TestProxy' -count=1
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go test -race ./internal/server -run 'TestProxySubscription|TestProxy' -count=1
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go build ./cmd/lattice-server
 ```
@@ -143,7 +143,7 @@ go build ./cmd/lattice-server
 Verification:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go test -count=1 ./internal/proxycore ./internal/server \
   -run 'TestVLESSReality|TestProxySubscription|TestProxy'
@@ -151,13 +151,13 @@ go test -count=1 ./internal/proxycore ./internal/server \
 # ok github.com/LatticeNet/lattice-server/internal/proxycore
 # ok github.com/LatticeNet/lattice-server/internal/server
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go test -race -count=1 ./internal/server -run 'TestProxySubscription|TestProxy'
 
 # ok github.com/LatticeNet/lattice-server/internal/server
 
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 GOPROXY=off \
 go build ./cmd/lattice-server

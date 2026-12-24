@@ -75,7 +75,7 @@ Primary docs used:
 Run from `lattice-server`:
 
 ```sh
-GOWORK=/Users/cdcd/roobli/RTFS_justTaste/Probe-Dashboards/Lattice/lattice/go.work \
+GOWORK=/path/to/lattice/lattice/go.work \
 GOCACHE=/private/tmp/lattice-gocache \
 go test -count=1 ./internal/proxycore
 ```

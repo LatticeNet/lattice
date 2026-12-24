@@ -42,12 +42,12 @@ that reading as an operator decision.
 | Source | What it said (2026-09-04, 14:26Z fleet sweep and a 14:45 to 14:52Z re-read) |
 |---|---|
 | `/api/version` | server `alpha-0.2.2a90`, commit `0910e61aff6d`, dashboard `f7d52fc43d1a` |
-| `/api/nodes` | 33 nodes, 33 online (the OpenJobs tmp node is back), `wireguard_ip` empty on 33 of 33, `wireguard_public_key` absent on 33 of 33 |
+| `/api/nodes` | 33 nodes, 33 online (the Workshop tmp node is back), `wireguard_ip` empty on 33 of 33, `wireguard_public_key` absent on 33 of 33 |
 | `/api/netguard/nodes` | 24 rows, every one `managed=false` with `last_applied_at` zero, so no node is under live guard control |
 | `/api/netguard/reality`, one call per node at 14:50Z | 32 snapshots fresh, 1 unknown (mac-air, the only node that never reports interfaces) |
 | Per-node reality | no `wg*` interface on any node; no address inside 10.66.0.0/24 on any node; `inet lattice_knock` on 7 nodes; no `lattice_guard` anywhere |
 | `/api/netguard/zones` | builtin `wireguard` zone has no interfaces and no cidrs stored; the cidr is filled at resolve time from the code default |
-| `/api/network/nft/inputs` | one record, dmit-eb-wee, `wireguard_cidr` 10.66.0.0/24 (its port lists were rewritten from reality at 07:50Z by the NetGuard lane; the cidr was not touched) |
+| `/api/network/nft/inputs` | one record, door-lb-two, `wireguard_cidr` 10.66.0.0/24 (its port lists were rewritten from reality at 07:50Z by the NetGuard lane; the cidr was not touched) |
 | `/api/network/approvals`, all 1275 rows | every approval the control plane has ever held is `agentupdate`, `singbox-linemeta` or `sshguard`. Zero `nft`, `netguard`, `nftpolicy`, `selfdns`, `proxycore` or `wireguard`, so no apply script in that family has ever run on a node |
 | Server code | `approvalDecisionExtraScope` returns `""` for wireguard (`server.go:7579-7620`, asserted by `server_approval_scope_test.go:35`); `approvalApplyTaskTimeoutSec` has no wireguard case, so the apply task runs with `defaultTaskTimeoutSec = 30` (`server.go:433, 6109-6141`) against `applyWatchdogWindowSec = 60` (`server.go:6688`); the apply, both nft scripts and the proxy-core script use `trap ... ERR` (`server.go:6636, 6669, 6730`, `server_proxy.go:1098`) while approval tasks run with `Interpreter: "sh"` (`server.go:7262`) and the agent maps that to `/bin/sh` (`taskexec.go:22`) |
 | Agent code | WG identity enters only through `-wg-ip`, `-wg-pubkey`, `-wg-endpoint`, `-wg-port` or `LATTICE_WG_IP`, `LATTICE_WG_PUBKEY`, `LATTICE_WG_ENDPOINT`, `LATTICE_WG_PORT` (`cmd/lattice-agent/main.go:258-262`); task scripts run with `PATH=/usr/bin:/bin:/usr/local/bin` and a minimal environment (`internal/taskexec/taskexec.go:417`) |
@@ -60,30 +60,30 @@ that reading as an operator decision.
 Start from the 18 nodes whose `public_ip` sits on a local interface (the other
 15 are NAT, home LAN, laptop or AWS-with-elastic-IP and can only ever be
 spokes). Remove the 7 knock nodes, identified by the `inet lattice_knock`
-table in their reality feed: dmit-1, dmit-3, dmit-eb-wee, gomami-hkg,
-node_gdawc2fnz6mhfath (DMIT-4), node_xwgxl2etfoguca7r (DMIT-2), qqpw-hawaii.
-Remove the DoH host node_ob46mh4ltshdpkhc ([cd]-DMIT-pro-malibu). Ten remain:
+table in their reality feed: door-1, door-3, door-lb-two, gate-hkg,
+node_samplei2samplei2 (DOOR-4), node_samplel2samplel2 (DOOR-2), queue-hawaii.
+Remove the DoH host node_samplea2samplea2 ([team-a]-DOOR-pro-harbor). Ten remain:
 
 | Node | Name | Public iface | Kernel / distro | nftables | Foreign tables | Why not a knock node | Notes against it |
 |---|---|---|---|---|---|---|---|
-| node_pk6zjl4rf6cpmzgz | [Metix]-VIRCS-ATT-VDS | eth0 12.22.163.232/23 | 6.12.90+deb13, Debian 13 | 1.1.3 | none | no `lattice_knock`, sshd on 22 only | named by the DNS lane as its parallel-DNS demo host (one writer per node) |
-| legend-sg | [cd]-LegendVPS-SG-EVO | eth0 77.93.91.41/24 (+ v6 /48) | 6.1.0-50-cloud, Debian 12 | 1.0.6 | inet filter, ip/ip6 filter, mangle, nat | no `lattice_knock`, sshd on 22 only | iptables-nft tables (tailscaled shape); `inet filter` policy unknown from the API |
-| node_rqv4sg6nzqds23ko | [Metix]-Aaitr-Frontier-VDS | ens17 47.178.47.100/26 | 6.1.0-10, Debian 12 | 1.0.6 | none | no `lattice_knock`, sshd 22 | mac-air reports the same public IP 47.178.47.100, so this VDS fronts a home LAN's egress |
-| node_wd5mbqqoptkid47m | [Metix]-Aaitr-ATT-VDS | ens17 108.202.51.182/26 | 6.1.0-10, Debian 12 | 1.0.6 | none | no `lattice_knock`, sshd 22 | homeserver reports the same public IP 108.202.51.182 (same shape as above); 11 unexplained UDP high ports in the audit |
-| aaitr-att | [cd]-Aaitr-ATT-VDS | ens17 108.195.128.236/26 | 6.1.0-10, Debian 12 | 1.0.6 | inet filter, ip/ip6 filter, nat | no `lattice_knock`; sshd on 3434 but by a hand-made `inet filter`, not the product | hand-made firewall of unknown policy; tailscale0 present |
-| gomami-jpn | [Metix]-gomami-jp-pulse-mini | eth0 103.112.1.30/24 | 6.12.90+deb13, Debian 13 | 1.1.3 | none | no `lattice_knock`, sshd 22 | 26 sing-box inbounds plus 3proxy 1088; one of the 7 nodes with a pending singbox-linemeta approval |
-| node_5cuasrdombvftahf | [cd]-gomami-jpn-pulse-nano | eth0 151.244.134.20 | 6.12.74+deb13, Debian 13 | 1.1.3 | ip/ip6 filter, mangle, nat, raw | no `lattice_knock`, sshd 22 | Docker, frps, nginx 80/443 (nezha), tailscale0: the busiest cd node |
-| node_x4h72ktobmldwddm | [Metix]-qqpw-cd3-VDS | eth0 72.253.152.48 | 6.1.0-45-cloud, Debian 12 | 1.0.6 | inet dns_hijack_local, inet filter | no `lattice_knock`, sshd 22 | carries the DNS-hijack table the DNS lane owns |
-| node_ybl6wwyq6zcjpdpw | [Metix]-qqpw-cd2-VDS | eth0 72.253.152.126 | 6.1.0-45-cloud, Debian 12 | 1.0.6 | inet dns_hijack_local, inet filter | no `lattice_knock`, sshd 22 | same as cd3 |
-| node_4ol55vwphys3rgdt | [cd]-Akkocloud-UK-London-KVM | eth0 38.59.226.89/22 | 6.1.0-44-cloud, Debian 12 | absent | none | no `lattice_knock`; sshd on 3434 without any nft table | no nft at all (NetGuard blind), 1 vCPU 1 GiB, uptime 9 h at observation |
+| node_sampleb2sampleb2 | [Team-B]-STORE-DSL-VDS | eth0 192.0.2.101/23 | 6.12.90+deb13, Debian 13 | 1.1.3 | none | no `lattice_knock`, sshd on 22 only | named by the DNS lane as its parallel-DNS demo host (one writer per node) |
+| origin-sg | [team-a]-OriginVPS-SG-EVO | eth0 192.0.2.102/24 (+ v6 /48) | 6.1.0-50-cloud, Debian 12 | 1.0.6 | inet filter, ip/ip6 filter, mangle, nat | no `lattice_knock`, sshd on 22 only | iptables-nft tables (tailscaled shape); `inet filter` policy unknown from the API |
+| node_sampleh2sampleh2 | [Team-B]-Cache-Fiber-VDS | ens17 192.0.2.111/26 | 6.1.0-10, Debian 12 | 1.0.6 | none | no `lattice_knock`, sshd 22 | mac-air reports the same public IP 192.0.2.111, so this VDS fronts a home LAN's egress |
+| node_samplej2samplej2 | [Team-B]-Cache-DSL-VDS | ens17 192.0.2.112/26 | 6.1.0-10, Debian 12 | 1.0.6 | none | no `lattice_knock`, sshd 22 | homeserver reports the same public IP 192.0.2.112 (same shape as above); 11 unexplained UDP high ports in the audit |
+| cache-dsl | [team-a]-Cache-DSL-VDS | ens17 192.0.2.106/26 | 6.1.0-10, Debian 12 | 1.0.6 | inet filter, ip/ip6 filter, nat | no `lattice_knock`; sshd on 3434 but by a hand-made `inet filter`, not the product | hand-made firewall of unknown policy; tailscale0 present |
+| gate-jpn | [Team-B]-gate-jp-light-mini | eth0 192.0.2.107/24 | 6.12.90+deb13, Debian 13 | 1.1.3 | none | no `lattice_knock`, sshd 22 | 26 sing-box inbounds plus 3proxy 1088; one of the 7 nodes with a pending singbox-linemeta approval |
+| node_samplee2samplee2 | [team-a]-gate-jpn-light-nano | eth0 192.0.2.123 | 6.12.74+deb13, Debian 13 | 1.1.3 | ip/ip6 filter, mangle, nat, raw | no `lattice_knock`, sshd 22 | Docker, frps, nginx 80/443 (nezha), tailscale0: the busiest cd node |
+| node_samplek2samplek2 | [Team-B]-queue-vm3-VDS | eth0 192.0.2.114 | 6.1.0-45-cloud, Debian 12 | 1.0.6 | inet dns_hijack_local, inet filter | no `lattice_knock`, sshd 22 | carries the DNS-hijack table the DNS lane owns |
+| node_samplem2samplem2 | [Team-B]-queue-vm2-VDS | eth0 192.0.2.113 | 6.1.0-45-cloud, Debian 12 | 1.0.6 | inet dns_hijack_local, inet filter | no `lattice_knock`, sshd 22 | same as cd3 |
+| node_samplec2samplec2 | [team-a]-Depot-UK-London-KVM | eth0 192.0.2.124/22 | 6.1.0-44-cloud, Debian 12 | absent | none | no `lattice_knock`; sshd on 3434 without any nft table | no nft at all (NetGuard blind), 1 vCPU 1 GiB, uptime 9 h at observation |
 
 Every kernel in the table is 5.6 or newer, so the in-tree `wireguard` module
 exists; `wireguard-tools` presence is unknown from the API on every node and is
 a preflight item (section 8, step 1).
 
-### 3.2 Hub A: node_pk6zjl4rf6cpmzgz, [Metix]-VIRCS-ATT-VDS
+### 3.2 Hub A: node_sampleb2sampleb2, [Team-B]-STORE-DSL-VDS
 
-Evidence: public interface `eth0` carrying 12.22.163.232/23 and a link-local v6
+Evidence: public interface `eth0` carrying 192.0.2.101/23 and a link-local v6
 only; kernel 6.12.90+deb13 on Debian 13; nftables v1.1.3; `foreign_tables` is
 empty, so nothing on the host can silently drop inbound UDP 51820; sshd on
 port 22 and no `lattice_knock` table, so it is not a knock node; 4 cores, 8 GiB,
@@ -95,7 +95,7 @@ sing-box UDP sockets on 0.0.0.0 (40884, 48722, 53144) that match no line. The
 14:26Z snapshot listed a different six (42216, 44423, 45209, 48455, 53656,
 59999), and a set that turns over between snapshots is outbound QUIC rather
 than an inbound service. Neither set contains 51820.
-No other node reports 12.22.163.232 as its public IP, so unlike the two Aaitr
+No other node reports 192.0.2.101 as its public IP, so unlike the two Cache
 VDS nodes there is no evidence that it fronts a home LAN.
 
 Against it: the DNS lane proposed the same node for the parallel CoreDNS demo,
@@ -103,10 +103,10 @@ and the one-writer-per-node guardrail means the operator has to sequence the
 two; and the `HOME` tag says the box sits behind the operator's own AT&T line,
 so inbound UDP 51820 depends on that router, which Lattice cannot see.
 
-### 3.3 Hub B: legend-sg, [cd]-LegendVPS-SG-EVO
+### 3.3 Hub B: origin-sg, [team-a]-OriginVPS-SG-EVO
 
-Evidence: public interface `eth0` carrying 77.93.91.41/24 and a routed
-2a14:7dc0:102:10a5::2f/48; kernel 6.1.0-50-cloud on Debian 12; nftables v1.0.6
+Evidence: public interface `eth0` carrying 192.0.2.102/24 and a routed
+2001:db8:102:10a5::2f/48; kernel 6.1.0-50-cloud on Debian 12; nftables v1.0.6
 (the version 16 fleet nodes run, so the pilot exercises the majority kernel and
 nft pairing); sshd on 22 only and no `lattice_knock`; `tailscale0` up with
 100.86.92.48/32, which is the second management path the guardrails ask for;
@@ -114,8 +114,8 @@ nft pairing); sshd on 22 only and no `lattice_knock`; `tailscale0` up with
 binding, `managed=false`. Listeners: sshd tcp/22, sing-box tcp/17891 and
 udp/17892 (one line), stats on 127.0.0.1:8080 and :9090, tailscaled udp/41641
 and two tailscaled TCP sockets on Tailscale addresses. Singapore against
-Fremont gives the handshake a real cross-Pacific path, and the node is a `cd`
-node, so the second hub carries no Metix customer traffic.
+Fremont gives the handshake a real cross-Pacific path, and the node is a `team-a`
+node, so the second hub carries no Team-B customer traffic.
 
 Against it: the reality feed lists `inet filter` and the `ip`/`ip6` filter,
 mangle and nat tables. The `ip`/`ip6` set is the shape tailscaled leaves
@@ -125,7 +125,7 @@ table names, so the input policy must be read once before the apply (step 1).
 
 ### 3.4 Alternate
 
-node_rqv4sg6nzqds23ko ([Metix]-Aaitr-Frontier-VDS) is the cleanest host on
+node_sampleh2sampleh2 ([Team-B]-Cache-Fiber-VDS) is the cleanest host on
 paper (Debian 12, no foreign tables, one sing-box line), but mac-air reports
 the same public IP, which says the VDS is the egress for a home LAN; a routing
 mistake on it reaches the operator's own desk. It is the fallback if the
@@ -140,7 +140,7 @@ For: the scan of every interface address on 33 nodes finds no address in
 10.66.0.0/24, and no route can be checked from the API but the known overlays
 (Tailscale 100.64.0.0/10, Docker bridges 172.17-172.31) do not overlap it. The
 range is assumed in four places on integration HEAD, and moving it means
-changing all of them in one release plus rewriting the dmit-eb-wee `NFTInputs`
+changing all of them in one release plus rewriting the door-lb-two `NFTInputs`
 record:
 
 | Site | What it does |
@@ -150,7 +150,7 @@ record:
 | `internal/server/server_netguard.go:422` and `:561` | `resolveNodeZonesFrom` gives the builtin `wireguard` zone that cidr per node, and the builtin zone table declares it |
 | `internal/wireguard/wireguard.go:77` and `internal/wireguard/topology.go:54` | `ensureCIDR(address, 24)` pins the interface address to a /24, so the prefix length is also hard-coded |
 
-Against keeping it: the two `HOME` nodes and the two Aaitr VDS gateways sit in
+Against keeping it: the two `HOME` nodes and the two Cache VDS gateways sit in
 front of LANs whose addressing Lattice does not see; if any of them uses
 10.66.0.x, the `wg0` route on that node would shadow it. The operator confirms
 this in decision D2; nothing else argues for a move, and the pilot gains nothing
@@ -311,8 +311,8 @@ that has to be typed by hand is not the product path.
 
 | Id | Decision | Recommendation |
 |---|---|---|
-| D1 | Hubs: node_pk6zjl4rf6cpmzgz plus legend-sg, alternate node_rqv4sg6nzqds23ko | as listed; and whether the DNS lane's VIRCS demo runs before or after this pilot (one writer per node) |
-| D2 | Mesh CIDR 10.66.0.0/24, hubs .1 and .2, listen port 51820 on both | keep; confirm no LAN behind a HOME node uses 10.66.0.0/24; confirm the AT&T home router forwards or does not filter inbound UDP 51820 to VIRCS |
+| D1 | Hubs: node_sampleb2sampleb2 plus origin-sg, alternate node_sampleh2sampleh2 | as listed; and whether the DNS lane's STORE demo runs before or after this pilot (one writer per node) |
+| D2 | Mesh CIDR 10.66.0.0/24, hubs .1 and .2, listen port 51820 on both | keep; confirm no LAN behind a HOME node uses 10.66.0.0/24; confirm the AT&T home router forwards or does not filter inbound UDP 51820 to STORE |
 | D3 | Bootstrap path A, B or C | C (reviewed tasks through `/api/tasks`), with B built afterwards from the pilot's preflight output |
 | D4 | Rollback set before the first apply: the three fixes only, or the three fixes plus the revert timer and confirm stage | fixes plus timer; window 900 s |
 | D5 | The observe-only bindings do not count as "NetGuard-bound" for hub selection | accept; the alternative is no hub at all until the bindings are deleted |
@@ -331,11 +331,11 @@ answered.
 |---|---|---|---|
 | 0. Server slice | worktree `lattice-server/.wt-x/wireguard-apply-safety` from `origin/integration`; replace the four `trap ... ERR` sites (wireguard `server.go:6730`, nft `:6636` and `:6669`, proxy-core `server_proxy.go:1098`) with the SSH Guard EXIT-trap shape, change `approvalApplyTaskTimeoutSec` and `approvalDecisionExtraScope`, add the revert/confirm stage; `go test ./internal/server/ ./internal/wireguard/ -race -timeout 20m`, then `go clean -cache -testcache` | PR review (code-reviewer and security-reviewer, approvals and scopes are touched); merge to integration is the operator's | a table test over every apply-script generator asserts no rendered script contains an `ERR` trap; `server_approval_scope_test.go` asserts `wireguard:admin`; a new test asserts deadline > `applyWatchdogWindowSec` for every watchdog-bearing plugin; every generated script still passes `sh -n` |
 | 0b. Release | tag the a91 candidate, x86_64 precheck on a production data copy, rollback script staged, stop window under 90 s | D7 | `/api/version` reports a91; `/api/nodes` shows no node flipped offline across the switch |
-| 1. Preflight, read-only, both hubs | `POST /api/tasks` interpreter `sh`, timeout 60: `uname -r; ls -l /bin/sh; /usr/sbin/modprobe -n wireguard && echo module-ok; command -v wg wg-quick setsid systemd-run; ip -4 route; ip -4 addr show dev eth0; /usr/sbin/nft list table inet filter 2>/dev/null; systemctl cat lattice-agent \| sed -n 's/^EnvironmentFile=-\{0,1\}//p'; ss -lun \| grep -c ':51820 ' \|\| true` | D6 (operator nod), `task:run` | `module-ok` on both; `/bin/sh` resolves to dash, which is the premise of defect 1 in section 6.2 (if it resolves to bash on either hub, say so and re-read that section for that node); `wg` absent is expected and drives step 2; no listener on 51820; no route inside 10.66.0.0/24; on legend-sg the `inet filter` input chain is policy accept, otherwise stop and report |
+| 1. Preflight, read-only, both hubs | `POST /api/tasks` interpreter `sh`, timeout 60: `uname -r; ls -l /bin/sh; /usr/sbin/modprobe -n wireguard && echo module-ok; command -v wg wg-quick setsid systemd-run; ip -4 route; ip -4 addr show dev eth0; /usr/sbin/nft list table inet filter 2>/dev/null; systemctl cat lattice-agent \| sed -n 's/^EnvironmentFile=-\{0,1\}//p'; ss -lun \| grep -c ':51820 ' \|\| true` | D6 (operator nod), `task:run` | `module-ok` on both; `/bin/sh` resolves to dash, which is the premise of defect 1 in section 6.2 (if it resolves to bash on either hub, say so and re-read that section for that node); `wg` absent is expected and drives step 2; no listener on 51820; no route inside 10.66.0.0/24; on origin-sg the `inet filter` input chain is policy accept, otherwise stop and report |
 | 2. Bootstrap hub A, then hub B | `POST /api/tasks` interpreter `sh`, timeout 300: `apt-get install -y wireguard-tools`; `umask 077; mkdir -p /etc/wireguard; [ -f /etc/wireguard/lattice.key ] \|\| wg genkey > /etc/wireguard/lattice.key; wg pubkey < /etc/wireguard/lattice.key`; append `LATTICE_WG_IP=10.66.0.1` (B: `.2`), `LATTICE_WG_PUBKEY=<printed pubkey>`, `LATTICE_WG_ENDPOINT=<public_ip>:51820`, `LATTICE_WG_PORT=51820` to the env file found in step 1; `systemd-run --on-active=5 --unit=lattice-agent-restart-once /usr/bin/systemctl restart lattice-agent` | D3, one task per hub, operator nod each | task output shows the pubkey (44 chars, base64); within 30 s `/api/nodes` shows `wireguard_ip` and `wireguard_public_key` for the node; the plugin overview lists it as mesh-ready; `online` never drops (the restart is under the 90 s liveness threshold) |
-| 3. Plan hub A | plugin page, or `POST /api/network/wireguard/plan {"node_id":"node_pk6zjl4rf6cpmzgz","listen_port":51820}` | `wireguard:admin` + `network:plan` (authoring) | approval `plugin=wireguard action=apply-config` pending; plan text is `[Interface] Address = 10.66.0.1/24, ListenPort = 51820, PrivateKey = placeholder` and one `[Peer]` with hub B's pubkey, `AllowedIPs = 10.66.0.2/32`, `Endpoint = 77.93.91.41:51820`, `PersistentKeepalive = 25`; `plan_sha256` recorded |
+| 3. Plan hub A | plugin page, or `POST /api/network/wireguard/plan {"node_id":"node_sampleb2sampleb2","listen_port":51820}` | `wireguard:admin` + `network:plan` (authoring) | approval `plugin=wireguard action=apply-config` pending; plan text is `[Interface] Address = 10.66.0.1/24, ListenPort = 51820, PrivateKey = placeholder` and one `[Peer]` with hub B's pubkey, `AllowedIPs = 10.66.0.2/32`, `Endpoint = 192.0.2.102:51820`, `PersistentKeepalive = 25`; `plan_sha256` recorded |
 | 4. Arm hub A | approve the approval | D8; `network:apply` + `wireguard:admin` after step 0; an open SSH session to hub A and the provider or home console confirmed reachable first | task ends "applied via restart" with the revert timer armed; next reality snapshot lists `wg0` with 10.66.0.1/24; `systemctl list-timers lattice-wireguard-revert` in the task output |
-| 5. Plan and arm hub B | same as 3 and 4 with `node_id` `legend-sg` | D8; open SSH plus the Tailscale path (100.86.92.48) | `wg0` with 10.66.0.2/24 in reality; peer is hub A with `Endpoint = 12.22.163.232:51820` |
+| 5. Plan and arm hub B | same as 3 and 4 with `node_id` `origin-sg` | D8; open SSH plus the Tailscale path (100.86.92.48) | `wg0` with 10.66.0.2/24 in reality; peer is hub A with `Endpoint = 192.0.2.101:51820` |
 | 6. Handshake evidence | read-only task on each hub: `wg show wg0 latest-handshakes; wg show wg0 transfer; ping -c 3 -W 2 10.66.0.2` (A) and `... 10.66.0.1` (B) | operator nod, `task:run` | non-zero handshake epoch on both sides, three replies each way; sing-box line count on `/api/proxy/discovered` still 138 and both nodes' lines unchanged |
 | 7. Confirm both hubs | approve the confirm stage on each node (inside the 900 s window) | D8 | timer gone, `wg-quick@wg0` enabled, approval shows confirmed; if the window expires instead, reality shows no `wg0` and the approval reads expired |
 | 8. Soak 24 h | read-only: `/api/nodes`, `/api/netguard/reality` per hub each hour | none | `online` unchanged, `wg0` present in every fresh snapshot, no new listener except udp/51820, no task or approval on either hub other than the ones above |
@@ -366,9 +366,9 @@ advertisement, external peers, and any change to sing-box.
 
 Unknown from the API and settled only by step 1: `wireguard-tools` presence,
 `setsid` and `systemd-run` presence (both are util-linux and systemd on Debian,
-expected present), the `inet filter` input policy on legend-sg, and whether the
-home router in front of VIRCS passes inbound UDP 51820. If the last one fails,
-the handshake still forms because legend-sg can reach VIRCS's public address
-only if that port is open; with it closed, VIRCS dials out and the tunnel forms
+expected present), the `inet filter` input policy on origin-sg, and whether the
+home router in front of STORE passes inbound UDP 51820. If the last one fails,
+the handshake still forms because origin-sg can reach STORE's public address
+only if that port is open; with it closed, STORE dials out and the tunnel forms
 from A to B, which the pilot reports as "B-initiated only" rather than treating
 as success.
